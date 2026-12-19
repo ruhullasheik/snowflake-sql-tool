@@ -72,6 +72,7 @@ let latestCheck = 0;
 function clearResults() {
   latestCheck++;
   $("verdict").textContent = "";
+  delete $("verdict").dataset.result;
   document.querySelectorAll("#rules li div").forEach((el) => el.replaceChildren());
 }
 
@@ -127,9 +128,12 @@ async function validate() {
     resultBox("syntax").textContent = isReady() ? "Checking\u2026" : "Getting the syntax checker ready\u2026";
   }
   const passed = await Promise.all(rules.map((rule) => checkRule(rule, sql, isStale)));
-  if (!isStale() && !passed.every(Boolean)) setFolded("rules", false); // Show what failed.
+  const allPassed = passed.every(Boolean);
+  if (!isStale() && !allPassed) setFolded("rules", false); // Show what failed.
   save();
-  if (!isStale()) $("verdict").textContent = `${passed.filter(Boolean).length} of ${rules.length} passed`;
+  if (isStale()) return;
+  $("verdict").textContent = `${passed.filter(Boolean).length} of ${rules.length} passed`;
+  $("verdict").dataset.result = allPassed ? "passed" : "failed"; // style.css adds a tick or a cross.
 }
 
 // The word list is 2 MB, so the page does not wait for it.

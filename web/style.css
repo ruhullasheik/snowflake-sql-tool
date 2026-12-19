@@ -230,6 +230,9 @@ button:hover { border-color: var(--accent); }
 #info { margin: 0; padding: 8px 16px; border-top: 1px solid var(--line); color: var(--muted); overflow-wrap: anywhere; }
 #message:empty, #info:empty { display: none; }
 
+#verdict[data-result]::before { margin-right: 5px; font-size: 15px; font-weight: 700; line-height: 1; }
+#verdict[data-result="passed"]::before { content: "\2713"; color: var(--passed); }
+#verdict[data-result="failed"]::before { content: "\2717"; color: var(--error); }
 .rules ul { flex: 1; margin: 0; padding: 8px 16px; overflow: auto; list-style: none; }
 .rules li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; padding: 3px 0; }
 .rules li div:empty { display: none; }
