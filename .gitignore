@@ -9,5 +9,8 @@ wheels/
 # Virtual environments
 .venv
 
+# JavaScript packages
+node_modules/
+
 # Local replacements
 /names.json

@@ -1,8 +1,8 @@
 # sql4mat
 
-A plain local web page for Snowflake queries. It formats, minifies, checks
-syntax, replaces names and placeholders with your values, and shows token counts
-for the query before and after.
+A plain web page for Snowflake queries. It formats, minifies, checks syntax,
+replaces names and placeholders with your values, and shows token counts for the
+query before and after. All of it happens in your browser.
 
 👋 **Made to help.** sql4mat puts handy SQL tools for developers in one place, free
 and without ads.
@@ -27,8 +27,8 @@ Load opens a local `.sql` file or one of the samples: simple, medium or huge.
 The samples are invented and use several placeholder styles. Loading one adds
 the replacements it needs, without changing yours.
 
-To add a sample, put `NAME.sql` in `sql4mat/samples`, with an optional
-`NAME.json` holding its replacements.
+To add a sample, put `NAME.sql` and `NAME.json`, which holds its replacements, in
+`web/samples`, then add the name to `SAMPLES` in `web/common.js`.
 
 ## Replacing names
 
@@ -51,8 +51,8 @@ This is a plain text replacement, so any placeholder style works:
 - When two keys match at the same place, the longer one is used. Replaced text is
   not searched again.
 
-Copy `names.example.json` to `names.json` to fill the box by default (that file
-is ignored by Git).
+When running it yourself, copy `names.example.json` to `names.json` to fill the
+box by default (that file is ignored by Git).
 
 ## Validating
 
@@ -68,40 +68,48 @@ ticked:
 
 Click an error to go to its line. The ticked rules are remembered.
 
-Syntax is checked offline with [SQLGlot](https://github.com/tobymao/sqlglot), so
-it finds mistakes such as unclosed brackets, stray commas and incomplete clauses.
+Syntax is checked by [SQLGlot](https://github.com/tobymao/sqlglot), a Python
+library that runs inside your browser through [Pyodide](https://pyodide.org). The
+first check downloads it (about 6 MB) and can take 10 seconds; later ones are quick.
+
+It finds mistakes such as unclosed brackets, stray commas and incomplete clauses.
 It does not connect to Snowflake, so it cannot find wrong table, column or
 function names, and Snowflake may still reject a query that passes.
 
 ## Token counts
 
-Counts use OpenAI's `o200k_base` encoding through `tiktoken`. Other models,
-including Claude, will differ. The vocabulary is downloaded on first use;
-without a connection the page shows character counts only.
+Counts use OpenAI's `o200k_base` encoding. Other models, including Claude, will
+differ.
 
 ## Privacy
 
-sql4mat runs on your own computer. The page talks only to the small server you
-start with `uv run main.py`, which accepts connections from your machine only and
-does not store or forward queries. The page's security policy also stops it from
-contacting any other site.
+Everything runs in your browser. There is no server that receives queries: the web
+host only sends out the files in `web`, the same ones for everyone. The security
+policy in `web/_headers` also makes the browser block the page from contacting any
+other site.
 
 The page remembers the last query and replacements in the browser's local
 storage, so avoid putting secrets in them.
 
-If you host sql4mat for other people, their queries go to your server, so change
-the privacy message behind the envelope icon.
+## Publishing
+
+`web` is the whole site, with no build step. On
+[Cloudflare Pages](https://pages.cloudflare.com), connect the repository, leave the
+build command empty and set the build output directory to `web`. Keep Web Analytics
+off, so that the privacy message stays true.
 
 ## Contributing
 
 Ideas, fixes and improvements are all welcome, big or small. Open an
 [issue](https://github.com/ruhullasheik/sql4mat/issues) to discuss one, or send a
 [pull request](https://github.com/ruhullasheik/sql4mat/pulls). Please run the
-tests first:
+tests first. They need [uv](https://docs.astral.sh/uv/) and
+[Node.js](https://nodejs.org) 22 or later:
 
 ```
+npm test
 uv run pytest
 ```
 
-Formatting uses [sql-formatter](https://github.com/sql-formatter-org/sql-formatter)
-(MIT), bundled in `sql4mat/static/vendor`.
+The bundled libraries and their licences are listed in
+[web/vendor](web/vendor/README.md).

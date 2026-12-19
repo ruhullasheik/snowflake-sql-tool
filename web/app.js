@@ -1,3 +1,8 @@
+import { $, formatSql, setupLoadMenu, stats } from "./common.js";
+import { minify, replaceText } from "./sqltext.js";
+import { isReady, isStarted, parse, prepare } from "./syntax.js";
+import { checkNoSemicolon, checkOrderBy, checkSyntax, checkWord } from "./validate.js";
+
 const STORAGE_KEY = "sql4mat";
 const MESSAGE_KEY = "sql4mat-message";
 const THEME_KEY = "sql4mat-theme"; // also read in index.html
@@ -38,7 +43,14 @@ function goToLine(line) {
   box.setSelectionRange(start, start + (lines[line - 1] ?? "").length);
 }
 
-const RULES = ["syntax", "word", "order_by", "no_semicolon"];
+/** Each rule returns its errors, and the kinds of statement it cannot check. */
+const CHECKS = {
+  syntax: (sql) => checkSyntax(sql, parse),
+  word: (sql) => ({ errors: checkWord(sql, $("word").value) }),
+  order_by: (sql) => ({ errors: checkOrderBy(sql) }),
+  no_semicolon: (sql) => ({ errors: checkNoSemicolon(sql) }),
+};
+const RULES = Object.keys(CHECKS);
 let latestCheck = 0;
 
 /** Results describe one query, so they go as soon as it or the rules change. */
@@ -47,6 +59,8 @@ function clearResults() {
   $("verdict").textContent = "";
   document.querySelectorAll("#rules li div").forEach((el) => el.replaceChildren());
 }
+
+const resultBox = (rule) => $(`rule-${rule}`).closest("li").querySelector("div");
 
 function showResult(rule, { errors, unchecked }) {
   const line = (tag, className, text) => {
@@ -64,55 +78,64 @@ function showResult(rule, { errors, unchecked }) {
   });
   if (unchecked.length) items.push(line("p", "", `Cannot check: ${unchecked.join(", ")}`));
   if (!items.length) items.push(line("p", "passed", "\u2713 Passed"));
-  $(`rule-${rule}`).closest("li").querySelector("div").replaceChildren(...items);
+  resultBox(rule).replaceChildren(...items);
+}
+
+/** Check one rule and show the result. Returns whether it passed. */
+async function checkRule(rule, sql, isStale) {
+  let result;
+  try {
+    result = { unchecked: [], ...(await CHECKS[rule](sql)) };
+  } catch (error) {
+    result = { errors: [{ line: null, message: error.message }], unchecked: [] };
+  }
+  if (!isStale()) showResult(rule, result);
+  return !result.errors.length && !result.unchecked.length;
 }
 
 async function validate() {
   clearResults();
   const thisCheck = latestCheck;
-  const sql = $("sql").value;
+  const isStale = () => thisCheck !== latestCheck;
   const rules = RULES.filter((rule) => $(`rule-${rule}`).checked);
-  let verdict;
-  if (!sql.trim()) {
-    verdict = "No query to validate";
-  } else if (!rules.length) {
-    verdict = "All rules are off";
-  } else {
-    try {
-      const names = $("replaceNames").checked ? parseNames() : {};
-      const results = await api("validate", { sql, names, rules, word: $("word").value });
-      if (thisCheck !== latestCheck) return;
-      rules.forEach((rule) => showResult(rule, results[rule]));
-      const passed = rules.filter((rule) => !results[rule].errors.length && !results[rule].unchecked.length);
-      verdict = `${passed.length} of ${rules.length} passed`;
-    } catch (error) {
-      if (thisCheck !== latestCheck) return;
-      verdict = error.message;
-    }
+  let sql = $("sql").value;
+  if (!sql.trim()) return void ($("verdict").textContent = "No query to validate");
+  if (!rules.length) return void ($("verdict").textContent = "All rules are off");
+  try {
+    if ($("replaceNames").checked) sql = replaceText(sql, parseNames()).sql;
+  } catch (error) {
+    $("verdict").textContent = error.message;
+    return;
   }
-  $("verdict").textContent = verdict;
+  $("verdict").textContent = "Checking\u2026";
+  if (rules.includes("syntax")) {
+    resultBox("syntax").textContent = isReady() ? "Checking\u2026" : "Getting the syntax checker ready\u2026";
+  }
+  const passed = await Promise.all(rules.map((rule) => checkRule(rule, sql, isStale)));
+  save();
+  if (!isStale()) $("verdict").textContent = `${passed.filter(Boolean).length} of ${rules.length} passed`;
 }
+
+// The word list is 2 MB, so the page does not wait for it.
+const tokenizer = import("./vendor/o200k_base.js").catch(() => null);
 
 let latestRun = 0;
 
 async function run() {
   const thisRun = ++latestRun;
-  const isStale = () => thisRun !== latestRun;
   const sql = $("sql").value;
   const messages = [];
   let info = "";
-  let names = {};
   let result = "";
 
   document.querySelectorAll(".format-only").forEach((el) => (el.hidden = mode() !== "format"));
   save();
 
   try {
-    if ($("replaceNames").checked) names = parseNames();
-    const transformed = await api("transform", { sql, names, minify: mode() === "minify" });
-    if (isStale()) return;
-    result = transformed.sql;
-    if (sql && Object.keys(names).length) info = `Replaced: ${transformed.replaced}`;
+    const names = $("replaceNames").checked ? parseNames() : {};
+    const replaced = replaceText(sql, names);
+    result = mode() === "minify" ? minify(replaced.sql) : replaced.sql;
+    if (sql && Object.keys(names).length) info = `Replaced: ${replaced.count}`;
     if (mode() === "format") {
       try {
         result = formatSql(result, $("keywordCase").value, Number($("tabWidth").value));
@@ -121,7 +144,6 @@ async function run() {
       }
     }
   } catch (error) {
-    if (isStale()) return;
     messages.push(error.message);
   }
 
@@ -129,11 +151,14 @@ async function run() {
   $("message").textContent = messages.join(" | ");
   $("info").textContent = info;
 
-  const { counts, encoding } = await api("tokens", { texts: [sql, result] }).catch(() => ({}));
-  if (isStale()) return;
-  $("inputStats").textContent = sql ? stats(sql, counts?.[0]) : "";
-  $("outputStats").textContent = result ? stats(result, counts?.[1]) : "";
-  const title = counts ? `Counted with ${encoding}. Other models count slightly differently.` : "Token count unavailable";
+  const countTokens = (await tokenizer)?.countTokens;
+  if (thisRun !== latestRun) return;
+  const count = (text) => countTokens?.(text, { disallowedSpecial: new Set() });
+  $("inputStats").textContent = sql ? stats(sql, count(sql)) : "";
+  $("outputStats").textContent = result ? stats(result, count(result)) : "";
+  const title = countTokens
+    ? "Counted with o200k_base. Other models count slightly differently."
+    : "Token count unavailable";
   $("inputStats").title = $("outputStats").title = title;
 }
 
@@ -186,6 +211,7 @@ function save() {
     split,
     word: $("word").value,
     rules: RULES.filter((rule) => $(`rule-${rule}`).checked),
+    usesSyntaxCheck: isStarted(),
   };
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -209,10 +235,13 @@ async function restore() {
     if (state.rules) for (const rule of RULES) $(`rule-${rule}`).checked = state.rules.includes(rule);
     $("word").disabled = !$("rule-word").checked;
     document.querySelector(`input[name=mode][value=${state.mode}]`).checked = true;
+    if (state.usesSyntaxCheck) prepare(); // Have it ready before the first click on Validate.
   }
   if (!$("names").value.trim()) {
-    const defaults = await api("names");
-    if (Object.keys(defaults).length) $("names").value = JSON.stringify(defaults, null, 2);
+    // main.py offers the project's optional names.json; a website has none.
+    if (!["127.0.0.1", "localhost"].includes(location.hostname)) return;
+    const response = await fetch("names.json");
+    if (response.ok) $("names").value = (await response.text()).trim();
   }
 }
 
@@ -342,9 +371,4 @@ setupTheme();
 setupMessage();
 setupFullscreen();
 setupSplitter();
-restore()
-  .then(run)
-  .catch(async (error) => {
-    await run();
-    $("message").textContent = error.message;
-  });
+restore().finally(run);

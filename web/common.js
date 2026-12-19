@@ -1,5 +1,5 @@
 // Helpers for app.js.
-const $ = (id) => document.getElementById(id);
+export const $ = (id) => document.getElementById(id);
 
 // Variables and Snowflake syntax that sql-formatter cannot read by itself.
 // Each match is treated as a single word.
@@ -19,21 +19,7 @@ const PARAM_TYPES = {
   ].map((regex) => ({ regex })),
 };
 
-async function api(path, body) {
-  const options = body && {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  };
-  const response = await fetch(`/api/${path}`, options);
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({}));
-    throw new Error(typeof error.detail === "string" ? error.detail : `Request failed (${response.status})`);
-  }
-  return response.json();
-}
-
-function formatSql(sql, keywordCase, tabWidth) {
+export function formatSql(sql, keywordCase, tabWidth) {
   return sqlFormatter.format(sql, {
     language: "snowflake",
     keywordCase,
@@ -42,7 +28,7 @@ function formatSql(sql, keywordCase, tabWidth) {
   });
 }
 
-function stats(text, tokens) {
+export function stats(text, tokens) {
   const parts = [`${text.length.toLocaleString()} chars`];
   if (tokens !== undefined) parts.unshift(`${tokens.toLocaleString()} tokens`);
   return parts.join(", ");
@@ -58,8 +44,15 @@ function pickFile(accept) {
   });
 }
 
+const SAMPLES = ["simple", "medium", "huge"]; // samples/NAME.sql, with its replacements in NAME.json
+
+async function loadSample(name) {
+  const [sql, names] = await Promise.all([fetch(`samples/${name}.sql`), fetch(`samples/${name}.json`)]);
+  return { name, sql: await sql.text(), names: await names.json() };
+}
+
 /** Fill the Load menu with "Local file" and the samples; onLoad({sql, names}). */
-async function setupLoadMenu(onLoad) {
+export async function setupLoadMenu(onLoad) {
   const menu = $("load");
   const addItem = (label, action) => {
     const button = document.createElement("button");
@@ -85,7 +78,7 @@ async function setupLoadMenu(onLoad) {
     menu.firstElementChild.focus();
   });
 
-  for (const sample of await api("samples").catch(() => [])) {
+  for (const sample of await Promise.all(SAMPLES.map(loadSample)).catch(() => [])) {
     const lines = sample.sql.trimEnd().split("\n").length;
     addItem(`Sample: ${sample.name} (${lines} lines)`, () => onLoad(sample));
   }

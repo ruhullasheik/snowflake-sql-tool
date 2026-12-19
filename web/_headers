@@ -1,0 +1,6 @@
+# Sent with every file by Cloudflare Pages, and by main.py.
+# The policy backs up the privacy promise: the browser blocks sql4mat from contacting any other site.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
