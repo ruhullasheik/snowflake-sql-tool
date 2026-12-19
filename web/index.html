@@ -30,10 +30,9 @@
     <label><input type="radio" name="mode" value="format" checked><span>Format</span></label>
     <label><input type="radio" name="mode" value="minify"><span>Minify</span></label>
     <label><input type="radio" name="mode" value="none"><span>No-Format</span></label>
-    <button type="button" id="clear" title="Empty the query and result">Clear</button>
   </fieldset>
-  <label><input type="checkbox" id="replaceNames" checked> Replace-Names</label>
-  <button form="rules">Validate</button>
+  <label class="toggle"><input type="checkbox" id="replaceNames" checked> Replace-Names</label>
+  <button form="rules" class="primary">Validate</button>
   <label class="format-only">Keywords
     <select id="keywordCase">
       <option value="upper">UPPER</option>
@@ -67,20 +66,22 @@
   <section class="input">
     <div class="bar"><label for="sql">Query</label><span id="inputStats" class="stats"></span>
       <details class="menu" id="load"><summary>Load</summary><div></div></details>
+      <button type="button" id="paste" title="Replace the query with the clipboard">Paste</button>
+      <button type="button" id="clear" title="Empty the query and result">Clear</button>
     </div>
     <textarea id="sql" spellcheck="false" autofocus placeholder="Paste a Snowflake query"></textarea>
   </section>
 
   <section class="names">
-    <div class="bar"><label for="names">Replace-Names (JSON)</label></div>
-    <textarea id="names" spellcheck="false" placeholder='{"STATIC_DB.SCHEMA_DB": "PROD.SALES", "{start_date}": "1990-01-01"}'></textarea>
+    <div class="bar"><button type="button" class="fold" aria-expanded="true" aria-controls="names">Replace-Names (JSON)</button></div>
+    <textarea id="names" aria-label="Replace-Names (JSON)" spellcheck="false" placeholder='{"STATIC_DB.SCHEMA_DB": "PROD.SALES", "{start_date}": "1990-01-01"}'></textarea>
   </section>
 
   <form class="rules" id="rules">
     <div class="bar">
-      <strong>Validation Rules</strong><span id="verdict" class="stats" role="status"></span>
+      <button type="button" class="fold" aria-expanded="true" aria-controls="rule-list">Validation Rules</button><span id="verdict" class="stats" role="status"></span>
     </div>
-    <ul>
+    <ul id="rule-list">
       <li><label><input type="checkbox" id="rule-syntax" checked> No syntax errors</label><div></div></li>
       <li>
         <label><input type="checkbox" id="rule-word"> Has the word</label>
@@ -102,8 +103,10 @@
     <p id="message" role="status"></p>
   </section>
 
-  <div id="splitter" role="separator" aria-orientation="vertical" aria-label="Resize query and result"
+  <div id="splitter" class="splitter" role="separator" aria-orientation="vertical" aria-label="Resize query and result"
     aria-valuemin="25" aria-valuemax="75" tabindex="0" title="Drag to resize. Double-click to reset."></div>
+  <div id="lower-splitter" class="splitter" role="separator" aria-orientation="horizontal" aria-label="Resize Replace-Names and Validation Rules"
+    aria-valuemin="15" aria-valuemax="75" tabindex="0" title="Drag to resize. Double-click to reset."></div>
 </main>
 
 <div id="about" popover role="dialog" aria-labelledby="aboutTitle">

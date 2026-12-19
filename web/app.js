@@ -7,6 +7,8 @@ const STORAGE_KEY = "sql4mat";
 const MESSAGE_KEY = "sql4mat-message";
 const THEME_KEY = "sql4mat-theme"; // also read in index.html
 
+const FOLDABLE = ["names", "rules"]; // panels that can be folded, by class name
+
 const mode = () => document.querySelector("input[name=mode]:checked").value;
 
 /** Read the Replace-Names box as {text to replace: new text}. */
@@ -125,6 +127,7 @@ async function validate() {
     resultBox("syntax").textContent = isReady() ? "Checking\u2026" : "Getting the syntax checker ready\u2026";
   }
   const passed = await Promise.all(rules.map((rule) => checkRule(rule, sql, isStale)));
+  if (!isStale() && !passed.every(Boolean)) setFolded("rules", false); // Show what failed.
   save();
   if (!isStale()) $("verdict").textContent = `${passed.filter(Boolean).length} of ${rules.length} passed`;
 }
@@ -175,42 +178,80 @@ async function run() {
   $("inputStats").title = $("outputStats").title = title;
 }
 
-let split = 50;
+/** The draggable lines. Each sets a size, as a percentage of the page, that style.css uses. */
+const SPLITTERS = {
+  // Width of the left side.
+  split: {
+    id: "splitter",
+    initial: 50,
+    keys: { ArrowLeft: -2, ArrowRight: 2 },
+    sizeAt: ({ clientX }, { left, width }) => ((clientX - left) / width) * 100,
+  },
+  // Height of the lower panels. A folded one is a title outside this height.
+  lower: {
+    id: "lower-splitter",
+    initial: 33,
+    keys: { ArrowUp: 2, ArrowDown: -2 },
+    sizeAt: ({ clientY }, { bottom, height }) => {
+      const title = document.querySelector("main > .folded")?.offsetHeight ?? 0;
+      return ((bottom - title - clientY) / height) * 100;
+    },
+  },
+};
+const sizes = {};
 
-/** Set the width of the left side, as a percentage of the page. */
-function setSplit(percent) {
-  split = Math.min(75, Math.max(25, percent));
-  document.querySelector("main").style.setProperty("--split", `${split}%`);
-  $("splitter").setAttribute("aria-valuenow", Math.round(split));
+function setSize(name, percent) {
+  const splitter = $(SPLITTERS[name].id);
+  const [min, max] = ["aria-valuemin", "aria-valuemax"].map((limit) => Number(splitter.getAttribute(limit)));
+  sizes[name] = Math.min(max, Math.max(min, percent));
+  document.querySelector("main").style.setProperty(`--${name}`, `${sizes[name]}%`);
+  splitter.setAttribute("aria-valuenow", Math.round(sizes[name]));
 }
 
-function setupSplitter() {
-  const splitter = $("splitter");
-  const stop = () => {
-    splitter.classList.remove("dragging");
-    save();
-  };
+function setupSplitter(name) {
+  const { id, initial, keys, sizeAt } = SPLITTERS[name];
+  const splitter = $(id);
+  setSize(name, initial);
   splitter.addEventListener("pointerdown", (event) => {
     splitter.setPointerCapture(event.pointerId);
     splitter.classList.add("dragging");
   });
   splitter.addEventListener("pointermove", (event) => {
     if (!splitter.hasPointerCapture(event.pointerId)) return;
-    const { left, width } = document.querySelector("main").getBoundingClientRect();
-    setSplit(((event.clientX - left) / width) * 100);
+    setSize(name, sizeAt(event, document.querySelector("main").getBoundingClientRect()));
   });
-  splitter.addEventListener("lostpointercapture", stop);
+  splitter.addEventListener("lostpointercapture", () => {
+    splitter.classList.remove("dragging");
+    save();
+  });
   splitter.addEventListener("dblclick", () => {
-    setSplit(50);
+    setSize(name, initial);
     save();
   });
   splitter.addEventListener("keydown", (event) => {
-    const step = { ArrowLeft: -2, ArrowRight: 2 }[event.key];
+    const step = keys[event.key];
     if (!step) return;
     event.preventDefault();
-    setSplit(split + step);
+    setSize(name, sizes[name] + step);
     save();
   });
+}
+
+/** Fold a panel down to its title, or open it again. */
+function setFolded(panel, folded) {
+  const section = document.querySelector(`.${panel}`);
+  section.classList.toggle("folded", folded);
+  section.querySelector(".fold").setAttribute("aria-expanded", !folded);
+}
+const isFolded = (panel) => document.querySelector(`.${panel}`).classList.contains("folded");
+
+function setupFolding() {
+  for (const panel of FOLDABLE) {
+    document.querySelector(`.${panel} .fold`).addEventListener("click", () => {
+      setFolded(panel, !isFolded(panel));
+      save();
+    });
+  }
 }
 
 function save() {
@@ -221,7 +262,8 @@ function save() {
     replaceNames: $("replaceNames").checked,
     keywordCase: $("keywordCase").value,
     tabWidth: $("tabWidth").value,
-    split,
+    ...sizes,
+    folded: FOLDABLE.filter(isFolded),
     word: $("word").value,
     rules: RULES.filter((rule) => $(`rule-${rule}`).checked),
     usesSyntaxCheck: isStarted(),
@@ -243,7 +285,8 @@ async function restore() {
   if (state) {
     for (const id of ["sql", "names", "keywordCase", "tabWidth"]) $(id).value = state[id] ?? "";
     $("replaceNames").checked = state.replaceNames ?? true;
-    setSplit(state.split ?? 50);
+    for (const name in SPLITTERS) setSize(name, state[name] ?? SPLITTERS[name].initial);
+    for (const panel of FOLDABLE) setFolded(panel, state.folded?.includes(panel) ?? false);
     $("word").value = state.word ?? "";
     if (state.rules) for (const rule of RULES) $(`rule-${rule}`).checked = state.rules.includes(rule);
     $("word").disabled = !$("rule-word").checked;
@@ -309,6 +352,37 @@ $("rules").addEventListener("input", () => {
 $("rules").addEventListener("submit", (event) => {
   event.preventDefault();
   validate();
+});
+
+/** Replace all the text in a box in a way that Ctrl+Z can undo. */
+function replaceAll(box, text) {
+  // For long text, Chrome takes a second with insertText and no time with insertHTML.
+  const html = text.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+  box.select();
+  document.execCommand("insertHTML", false, html);
+  if (box.value === text) return;
+  box.select();
+  document.execCommand("insertText", false, text);
+}
+
+$("paste").addEventListener("click", async () => {
+  const box = $("sql");
+  let text = null;
+  try {
+    text = await navigator.clipboard.readText();
+  } catch {
+    // The browser or the user said no; the query is selected, ready for Ctrl+V.
+    $("paste").textContent = "Press Ctrl+V";
+    setTimeout(() => ($("paste").textContent = "Paste"), 1500);
+  }
+  if (text === "") return;
+  box.focus();
+  box.select();
+  if (text === null) return;
+  replaceAll(box, text.replace(/\r\n?/g, "\n"));
+  box.setSelectionRange(0, 0);
+  box.scrollTop = 0;
+  run();
 });
 
 $("clear").addEventListener("click", () => {
@@ -400,5 +474,6 @@ function setupFullscreen() {
 setupTheme();
 setupMessage();
 setupFullscreen();
-setupSplitter();
+for (const name in SPLITTERS) setupSplitter(name);
+setupFolding();
 restore().finally(run);
