@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Backs up the privacy promise: the browser blocks this page from contacting any other site. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; form-action 'self'">
 <title>sql4mat</title>
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="style.css">
 <script>
   try {
@@ -43,7 +45,18 @@
   <label class="format-only">Indent
     <select id="tabWidth"><option>2</option><option selected>4</option></select>
   </label>
-  <button type="button" id="theme">Dark mode</button>
+  <div class="icons">
+    <button type="button" popovertarget="about" title="About sql4mat" aria-label="About sql4mat">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5h16v12h-9.5L6 20.5v-4H4zM8 8.7h8M8 12.3h5"/></svg>
+    </button>
+    <a href="https://github.com/ruhullasheik/sql4mat" target="_blank" rel="noopener" title="GitHub" aria-label="GitHub">
+      <svg viewBox="0 0 16 16" class="filled" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>
+    </a>
+    <button type="button" id="theme">
+      <svg viewBox="0 0 24 24" class="moon" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>
+      <svg viewBox="0 0 24 24" class="sun" aria-hidden="true"><path d="M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+  </div>
 </header>
 
 <main>
@@ -88,6 +101,16 @@
   <div id="splitter" role="separator" aria-orientation="vertical" aria-label="Resize query and result"
     aria-valuemin="25" aria-valuemax="75" tabindex="0" title="Drag to resize. Double-click to reset."></div>
 </main>
+
+<div id="about" popover role="dialog" aria-labelledby="aboutTitle">
+  <h2 id="aboutTitle"><span aria-hidden="true">👋</span> Hello, and welcome!</h2>
+  <p>sql4mat puts handy SQL tools in one place to make a developer's day a little easier. It is free, with no ads.</p>
+  <h3><span aria-hidden="true">🔒</span> Your queries stay with you</h3>
+  <p>They never leave your computer. Nothing is uploaded, tracked or shared.</p>
+  <h3><span aria-hidden="true">💚</span> Help make it better</h3>
+  <p>Got an idea or a fix, big or small? You are very welcome to
+    <a href="https://github.com/ruhullasheik/sql4mat/pulls" target="_blank" rel="noopener">open a pull request</a>.</p>
+</div>
 
 <script src="vendor/sql-formatter.min.js"></script>
 <script src="common.js"></script>

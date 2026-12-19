@@ -269,12 +269,18 @@ $("copy").addEventListener("click", async () => {
   setTimeout(() => ($("copy").textContent = "Copy"), 1500);
 });
 
-/** Follow the system theme until the user picks one. The button names the other theme. */
+/** Follow the system theme until the user picks one. The button shows the other theme. */
 function setupTheme() {
   const root = document.documentElement;
   const system = matchMedia("(prefers-color-scheme: dark)");
   const isDark = () => (root.dataset.theme ? root.dataset.theme === "dark" : system.matches);
-  const label = () => ($("theme").textContent = isDark() ? "Light mode" : "Dark mode");
+  const label = () => {
+    const button = $("theme");
+    button.title = isDark() ? "Switch to light mode" : "Switch to dark mode";
+    button.setAttribute("aria-label", button.title);
+    button.querySelector(".sun").toggleAttribute("hidden", !isDark());
+    button.querySelector(".moon").toggleAttribute("hidden", isDark());
+  };
   $("theme").addEventListener("click", () => {
     root.dataset.theme = isDark() ? "light" : "dark";
     label();

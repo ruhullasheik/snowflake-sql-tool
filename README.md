@@ -4,6 +4,15 @@ A plain local web page for Snowflake queries. It formats, minifies, checks
 syntax, replaces names and placeholders with your values, and shows token counts
 for the query before and after.
 
+👋 **Made to help.** sql4mat puts handy SQL tools for developers in one place, free
+and without ads.
+
+🔒 **Your queries stay with you.** They are never uploaded or tracked. See
+[Privacy](#privacy).
+
+💚 **Contributions are welcome.** Got an idea or a fix? See
+[Contributing](#contributing).
+
 ## Run
 
 ```
@@ -72,11 +81,23 @@ without a connection the page shows character counts only.
 
 ## Privacy
 
-The server listens only on your own machine and queries are not sent anywhere
-else. The page remembers the last query and replacements in the browser's
-local storage, so avoid putting secrets in them.
+sql4mat runs on your own computer. The page talks only to the small server you
+start with `uv run main.py`, which accepts connections from your machine only and
+does not store or forward queries. The page's security policy also stops it from
+contacting any other site.
 
-## Test
+The page remembers the last query and replacements in the browser's local
+storage, so avoid putting secrets in them.
+
+If you host sql4mat for other people, their queries go to your server, so change
+the privacy message behind the message icon.
+
+## Contributing
+
+Ideas, fixes and improvements are all welcome, big or small. Open an
+[issue](https://github.com/ruhullasheik/sql4mat/issues) to discuss one, or send a
+[pull request](https://github.com/ruhullasheik/sql4mat/pulls). Please run the
+tests first:
 
 ```
 uv run pytest

@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -49,6 +51,13 @@ def test_unknown_rules_are_rejected():
     assert client.post("/api/validate", json={"sql": "select 1", "rules": ["other"]}).status_code == 422
 
 
+def test_page_may_only_contact_its_own_server():
+    policy = re.search(r'Content-Security-Policy" content="([^"]+)"', client.get("/").text).group(1)
+    assert "default-src 'self'" in policy
+    assert "connect-src" not in policy and "http" not in policy and "*" not in policy
+
+
 def test_index_and_vendored_formatter_are_served():
+    assert client.get("/favicon.svg").headers["content-type"].startswith("image/svg+xml")
     assert "<h1>sql4mat</h1>" in client.get("/").text
     assert client.get("/vendor/sql-formatter.min.js").status_code == 200
