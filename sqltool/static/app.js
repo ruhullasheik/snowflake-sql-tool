@@ -148,10 +148,10 @@ function addNames(names) {
   }
 }
 
-setupLoadMenus((id, { sql, names = {} }) => {
-  $(id).value = sql;
-  $(id).setSelectionRange(0, 0);
-  $(id).scrollTop = 0;
+setupLoadMenu(({ sql, names = {} }) => {
+  $("sql").value = sql;
+  $("sql").setSelectionRange(0, 0);
+  $("sql").scrollTop = 0;
   addNames(names);
   run();
 });

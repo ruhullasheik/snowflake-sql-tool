@@ -2,8 +2,7 @@
 
 A plain local web page for Snowflake queries. It formats, minifies, checks
 syntax, replaces names and placeholders with your values, and shows token counts
-for the query before and after. The Compare page formats two queries, highlights
-their differences, and merges changes from either side with the arrows.
+for the query before and after.
 
 ## Run
 

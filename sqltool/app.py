@@ -9,7 +9,6 @@ from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from sqltool.diff import Line, diff
 from sqltool.sqltext import minify, replace_text
 from sqltool.validate import validate
 
@@ -46,22 +45,6 @@ class TokensResponse(BaseModel):
 def _encoder() -> tiktoken.Encoding:
     # Downloads the vocabulary on first use, then reads it from a local cache.
     return tiktoken.get_encoding(ENCODING)
-
-
-class DiffRequest(BaseModel):
-    left: str
-    right: str
-
-
-class Hunk(BaseModel):
-    equal: bool
-    left: list[Line]
-    right: list[Line]
-
-
-@app.post("/api/diff")
-def compare(request: DiffRequest) -> list[Hunk]:
-    return [Hunk(**hunk) for hunk in diff(request.left, request.right)]
 
 
 @app.post("/api/transform")

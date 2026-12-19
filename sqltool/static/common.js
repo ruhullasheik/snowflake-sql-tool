@@ -1,4 +1,4 @@
-// Shared by the Query and Compare pages.
+// Helpers for app.js.
 const $ = (id) => document.getElementById(id);
 
 // Variables and Snowflake syntax that sql-formatter cannot read by itself.
@@ -58,10 +58,10 @@ function pickFile(accept) {
   });
 }
 
-/** Fill each Load menu with "Local file" and the samples; onLoad(id, {sql, names}). */
-async function setupLoadMenus(onLoad) {
-  const menus = [...document.querySelectorAll(".menu")];
-  const addItem = (menu, label, action) => {
+/** Fill the Load menu with "Local file" and the samples; onLoad({sql, names}). */
+async function setupLoadMenu(onLoad) {
+  const menu = $("load");
+  const addItem = (label, action) => {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = label;
@@ -72,27 +72,21 @@ async function setupLoadMenus(onLoad) {
     menu.lastElementChild.append(button);
   };
 
-  for (const menu of menus) {
-    addItem(menu, "Local file\u2026", async () => {
-      const file = await pickFile(".sql,.txt,text/plain");
-      onLoad(menu.dataset.sql, { sql: await file.text() });
-    });
-  }
+  addItem("Local file\u2026", async () => {
+    const file = await pickFile(".sql,.txt,text/plain");
+    onLoad({ sql: await file.text() });
+  });
   document.addEventListener("click", (event) => {
-    for (const menu of menus) if (!menu.contains(event.target)) menu.open = false;
+    if (!menu.contains(event.target)) menu.open = false;
   });
   document.addEventListener("keydown", (event) => {
-    const menu = event.key === "Escape" && menus.find((item) => item.open);
-    if (!menu) return;
+    if (event.key !== "Escape" || !menu.open) return;
     menu.open = false;
     menu.firstElementChild.focus();
   });
 
-  const samples = await api("samples").catch(() => []);
-  for (const menu of menus) {
-    for (const sample of samples) {
-      const lines = sample.sql.trimEnd().split("\n").length;
-      addItem(menu, `Sample: ${sample.name} (${lines} lines)`, () => onLoad(menu.dataset.sql, sample));
-    }
+  for (const sample of await api("samples").catch(() => [])) {
+    const lines = sample.sql.trimEnd().split("\n").length;
+    addItem(`Sample: ${sample.name} (${lines} lines)`, () => onLoad(sample));
   }
 }
