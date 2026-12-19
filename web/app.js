@@ -331,6 +331,37 @@ $("rules").addEventListener("submit", (event) => {
   validate();
 });
 
+/** Replace all the text in a box in a way that Ctrl+Z can undo. */
+function replaceAll(box, text) {
+  // For long text, Chrome takes a second with insertText and no time with insertHTML.
+  const html = text.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+  box.select();
+  document.execCommand("insertHTML", false, html);
+  if (box.value === text) return;
+  box.select();
+  document.execCommand("insertText", false, text);
+}
+
+$("paste").addEventListener("click", async () => {
+  const box = $("sql");
+  let text = null;
+  try {
+    text = await navigator.clipboard.readText();
+  } catch {
+    // The browser or the user said no; the query is selected, ready for Ctrl+V.
+    $("paste").textContent = "Press Ctrl+V";
+    setTimeout(() => ($("paste").textContent = "Paste"), 1500);
+  }
+  if (text === "") return;
+  box.focus();
+  box.select();
+  if (text === null) return;
+  replaceAll(box, text.replace(/\r\n?/g, "\n"));
+  box.setSelectionRange(0, 0);
+  box.scrollTop = 0;
+  run();
+});
+
 $("clear").addEventListener("click", () => {
   $("sql").focus();
   $("sql").select();

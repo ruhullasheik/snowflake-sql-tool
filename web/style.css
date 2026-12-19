@@ -247,6 +247,9 @@ button:hover { border-color: var(--accent); }
   body { height: auto; }
   main { display: block; }
   main .splitter { display: none; }
+  .bar { column-gap: 2px; }
+  #inputStats, #outputStats { flex-basis: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar > button:not(.fold), .menu summary { padding: 3px 5px; }
   section textarea { min-height: 40vh; }
   .names textarea { min-height: 20vh; }
   .rules { border-left: 0; }
