@@ -2,13 +2,12 @@
 
 import logging
 import re
-from typing import Any
 
 import sqlglot
 from sqlglot import exp
 from sqlglot.errors import ErrorLevel, ParseError, SqlglotError
 
-from sqltool.sqltext import Token, lex, substitute, variable_name
+from sqltool.sqltext import Token, lex
 
 # sqlglot logs a warning for statements it cannot parse; they are reported below.
 logging.getLogger("sqlglot").setLevel(logging.ERROR)
@@ -19,12 +18,12 @@ _CLAUSES = {"FROM", "WHERE", "GROUP", "HAVING", "QUALIFY", "ORDER", "LIMIT", "UN
 _SCRIPTING = {"BEGIN", "DECLARE", "LET", "EXECUTE"}
 
 
-def _fill_missing(sql: str) -> str:
-    """Stand in a plain name for variables without a value, keeping line breaks."""
+def _fill_variables(sql: str) -> str:
+    """Stand in a plain name for variables such as {{ x }}, keeping line breaks."""
     out = []
     for kind, text in lex(sql):
         if kind == "text_var":
-            name = re.sub(r"\W+", "_", variable_name(text)).strip("_") or "x"
+            name = re.sub(r"\W+", "_", text).strip("_") or "x"
             text = name + "\n" * text.count("\n")
         elif kind == "block":
             text = " " + "\n" * text.count("\n")
@@ -98,9 +97,9 @@ def _describe(error: dict) -> str:
     return f"{description.split(' but got <Token')[0]} near '{near}'"
 
 
-def validate(sql: str, variables: dict[str, Any]) -> dict:
+def validate(sql: str) -> dict:
     """Return {"errors": [{"line", "message"}], "unchecked": [statement type]}."""
-    text = _fill_missing(substitute(sql, variables).sql)
+    text = _fill_variables(sql)
     errors = _check_tokens(text)
     if errors:
         return {"errors": errors, "unchecked": []}

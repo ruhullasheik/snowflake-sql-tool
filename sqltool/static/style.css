@@ -43,13 +43,12 @@ main {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template: "input input output" 2fr "names variables output" 1fr / 1fr 1fr 2fr;
+  grid-template: "input output" 2fr "names output" 1fr / 1fr 1fr;
 }
 
 section { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .input { grid-area: input; }
 .names { grid-area: names; border-top: 1px solid var(--line); }
-.variables { grid-area: variables; border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
 .output { grid-area: output; border-left: 1px solid var(--line); }
 
 .bar {
@@ -129,7 +128,7 @@ button:hover { border-color: var(--accent); }
   body { height: auto; }
   main { display: block; }
   section textarea { min-height: 40vh; }
-  .names textarea, .variables textarea { min-height: 20vh; }
+  .names textarea { min-height: 20vh; }
   .output { border-left: 0; border-top: 1px solid var(--line); }
 }
 

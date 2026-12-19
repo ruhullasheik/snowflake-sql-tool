@@ -2,26 +2,26 @@ const STORAGE_KEY = "snowflake-sql-tool";
 
 const mode = () => document.querySelector("input[name=mode]:checked").value;
 
-function parseJson(id, label) {
-  const text = $(id).value.trim();
+/** Read the Replace names box as {text to replace: new text}. */
+function parseNames() {
+  const text = $("names").value.trim();
   if (!text) return {};
   let data;
   try {
     data = JSON.parse(text);
   } catch (error) {
-    throw new Error(`${label}: not valid JSON. ${error.message}`);
+    throw new Error(`Replace names: not valid JSON. ${error.message}`);
   }
   if (data === null || typeof data !== "object" || Array.isArray(data)) {
-    throw new Error(`${label}: must be a JSON object, such as ${$(id).placeholder}`);
+    throw new Error(`Replace names: must be a JSON object, such as ${$("names").placeholder}`);
+  }
+  for (const [key, value] of Object.entries(data)) {
+    if (typeof value !== "string" && typeof value !== "number") {
+      throw new Error(`Replace names: the value for "${key}" must be text or a number`);
+    }
+    data[key] = String(value);
   }
   return data;
-}
-
-function parseNames() {
-  const names = parseJson("names", "Replace names");
-  const bad = Object.keys(names).find((name) => typeof names[name] !== "string");
-  if (bad !== undefined) throw new Error(`Replace names: the value for "${bad}" must be text in quotes`);
-  return names;
 }
 
 /** Select a line of the query and scroll to it. */
@@ -55,28 +55,19 @@ async function run() {
   const isStale = () => thisRun !== latestRun;
   const sql = $("sql").value;
   const messages = [];
-  const info = [];
-  let variables = {};
+  let info = "";
+  let names = {};
   let result = "";
 
   document.querySelectorAll(".format-only").forEach((el) => (el.hidden = mode() !== "format"));
   save();
 
   try {
-    const substitute = $("substitute").checked;
-    if (substitute) variables = parseJson("variables", "Variables");
-    const transformed = await api("transform", {
-      sql,
-      substitute,
-      variables,
-      names: $("replaceNames").checked ? parseNames() : {},
-      minify: mode() === "minify",
-    });
+    if ($("replaceNames").checked) names = parseNames();
+    const transformed = await api("transform", { sql, names, minify: mode() === "minify" });
     if (isStale()) return;
     result = transformed.sql;
-    if (transformed.missing.length) messages.push(`No value for: ${transformed.missing.join(", ")}`);
-    if (transformed.names_replaced) info.push(`Names replaced: ${transformed.names_replaced}`);
-    if (transformed.sampled.length) info.push(`Sample date used for: ${transformed.sampled.join(", ")}`);
+    if (sql && Object.keys(names).length) info = `Replaced: ${transformed.replaced}`;
     if (mode() === "format") {
       try {
         result = formatSql(result, $("keywordCase").value, Number($("tabWidth").value));
@@ -91,10 +82,10 @@ async function run() {
 
   $("result").value = result;
   $("message").textContent = messages.join(" | ");
-  $("info").textContent = info.join(" | ");
+  $("info").textContent = info;
 
   if (sql.trim()) {
-    const check = await api("validate", { sql, variables }).catch(() => null);
+    const check = await api("validate", { sql, names }).catch(() => null);
     if (isStale()) return;
     if (check) showCheck(check);
     else $("check").textContent = "Could not check the query";
@@ -113,10 +104,8 @@ async function run() {
 function save() {
   const state = {
     sql: $("sql").value,
-    variables: $("variables").value,
     names: $("names").value,
     mode: mode(),
-    substitute: $("substitute").checked,
     replaceNames: $("replaceNames").checked,
     keywordCase: $("keywordCase").value,
     tabWidth: $("tabWidth").value,
@@ -136,62 +125,45 @@ async function restore() {
     // Ignore unreadable saved state.
   }
   if (state) {
-    for (const id of ["sql", "variables", "names", "keywordCase", "tabWidth"]) $(id).value = state[id] ?? "";
-    $("substitute").checked = state.substitute;
+    for (const id of ["sql", "names", "keywordCase", "tabWidth"]) $(id).value = state[id] ?? "";
     $("replaceNames").checked = state.replaceNames ?? true;
     document.querySelector(`input[name=mode][value=${state.mode}]`).checked = true;
   }
-  const config = await api("config");
-  for (const id of ["variables", "names"]) {
-    if (!$(id).value.trim() && Object.keys(config[id]).length) $(id).value = JSON.stringify(config[id], null, 2);
+  if (!$("names").value.trim()) {
+    const defaults = await api("names");
+    if (Object.keys(defaults).length) $("names").value = JSON.stringify(defaults, null, 2);
   }
 }
 
-/** Add a sample's settings without changing any the user already has. */
-function addMissing(id, defaults) {
+/** Add a sample's replacements without changing any the user already has. */
+function addNames(names) {
   let current;
   try {
-    current = parseJson(id, id);
+    current = parseNames();
   } catch {
     return; // Leave text that is still being edited alone.
   }
-  if (Object.keys(defaults).some((key) => !(key in current))) {
-    $(id).value = JSON.stringify({ ...defaults, ...current }, null, 2);
+  if (Object.keys(names).some((key) => !(key in current))) {
+    $("names").value = JSON.stringify({ ...names, ...current }, null, 2);
   }
 }
 
-setupLoadMenus((id, { sql, variables = {}, names = {} }) => {
+setupLoadMenus((id, { sql, names = {} }) => {
   $(id).value = sql;
   $(id).setSelectionRange(0, 0);
   $(id).scrollTop = 0;
-  addMissing("variables", variables);
-  addMissing("names", names);
+  addNames(names);
   run();
 });
 
 let timer;
-for (const id of ["sql", "variables", "names"]) {
+for (const id of ["sql", "names"]) {
   $(id).addEventListener("input", () => {
     clearTimeout(timer);
     timer = setTimeout(run, 200);
   });
 }
 document.querySelector("header").addEventListener("change", run);
-
-let loadInto = "variables";
-document.querySelectorAll("[data-load]").forEach((button) =>
-  button.addEventListener("click", () => {
-    loadInto = button.dataset.load;
-    $("file").click();
-  }),
-);
-$("file").addEventListener("change", async () => {
-  const [file] = $("file").files;
-  if (!file) return;
-  $(loadInto).value = await file.text();
-  $("file").value = "";
-  run();
-});
 
 $("copy").addEventListener("click", async () => {
   try {

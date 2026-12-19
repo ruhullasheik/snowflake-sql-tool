@@ -10,11 +10,10 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from sqltool.diff import Line, diff
-from sqltool.sqltext import minify, replace_names, substitute
+from sqltool.sqltext import minify, replace_text
 from sqltool.validate import validate
 
 ROOT = Path(__file__).resolve().parent
-VARIABLES_FILE = ROOT.parent / "variables.json"
 NAMES_FILE = ROOT.parent / "names.json"
 SAMPLES_DIR = ROOT / "samples"
 ENCODING = "o200k_base"
@@ -25,17 +24,13 @@ app = FastAPI(title="Snowflake SQL tool")
 
 class TransformRequest(BaseModel):
     sql: str
-    names: dict[str, str] = {}  # replaced before variables
-    variables: dict[str, Any] = {}
-    substitute: bool = False
+    names: dict[str, str] = {}  # text to replace: new text
     minify: bool = False
 
 
 class TransformResponse(BaseModel):
     sql: str
-    names_replaced: int
-    missing: list[str]
-    sampled: list[str]
+    replaced: int
 
 
 class TokensRequest(BaseModel):
@@ -71,18 +66,15 @@ def compare(request: DiffRequest) -> list[Hunk]:
 
 @app.post("/api/transform")
 def transform(request: TransformRequest) -> TransformResponse:
-    sql, names_replaced = replace_names(request.sql, request.names)
-    missing, sampled = [], []
-    if request.substitute:
-        sql, missing, sampled = substitute(sql, request.variables)
+    sql, replaced = replace_text(request.sql, request.names)
     if request.minify:
         sql = minify(sql)
-    return TransformResponse(sql=sql, names_replaced=names_replaced, missing=missing, sampled=sampled)
+    return TransformResponse(sql=sql, replaced=replaced)
 
 
 class ValidateRequest(BaseModel):
     sql: str
-    variables: dict[str, Any] = {}
+    names: dict[str, str] = {}
 
 
 class SqlError(BaseModel):
@@ -97,7 +89,8 @@ class ValidateResponse(BaseModel):
 
 @app.post("/api/validate")
 def check(request: ValidateRequest) -> ValidateResponse:
-    return ValidateResponse(**validate(request.sql, request.variables))
+    sql, _ = replace_text(request.sql, request.names)
+    return ValidateResponse(**validate(sql))
 
 
 @app.post("/api/tokens")
@@ -111,7 +104,7 @@ def tokens(request: TokensRequest) -> TokensResponse:
     return TokensResponse(encoding=ENCODING, counts=counts)
 
 
-def _read_config(path: Path) -> dict[str, Any]:
+def _read_names(path: Path) -> dict[str, Any]:
     if not path.exists():
         return {}
     try:
@@ -123,24 +116,27 @@ def _read_config(path: Path) -> dict[str, Any]:
     return data
 
 
-@app.get("/api/config")
-def config() -> dict[str, dict[str, Any]]:
-    """Defaults from the optional JSON files in the project folder."""
-    return {"variables": _read_config(VARIABLES_FILE), "names": _read_config(NAMES_FILE)}
+@app.get("/api/names")
+def default_names() -> dict[str, Any]:
+    """Defaults from the optional names.json in the project folder."""
+    return _read_names(NAMES_FILE)
 
 
 class Sample(BaseModel):
     name: str
     sql: str
-    variables: dict[str, Any] = {}
-    names: dict[str, str] = {}
+    names: dict[str, str]
 
 
 @app.get("/api/samples")
 def samples() -> list[Sample]:
-    """Every samples/NAME.sql, shortest first, with settings from an optional NAME.json."""
+    """Every samples/NAME.sql, shortest first, with replacements from an optional NAME.json."""
     found = [
-        Sample(name=path.stem, sql=path.read_text(encoding="utf-8"), **_read_config(path.with_suffix(".json")))
+        Sample(
+            name=path.stem,
+            sql=path.read_text(encoding="utf-8"),
+            names=_read_names(path.with_suffix(".json")),
+        )
         for path in SAMPLES_DIR.glob("*.sql")
     ]
     return sorted(found, key=lambda sample: len(sample.sql))

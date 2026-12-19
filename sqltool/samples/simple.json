@@ -1,7 +1,4 @@
 {
-  "variables": {
-    "start_date": "2024-01-01",
-    "region": "EU"
-  },
-  "names": {}
+  "{{ start_date }}": "2024-01-01",
+  ":region": "'EU'"
 }

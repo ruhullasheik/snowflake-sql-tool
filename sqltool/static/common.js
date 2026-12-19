@@ -58,7 +58,7 @@ function pickFile(accept) {
   });
 }
 
-/** Fill each Load menu with "Local file" and the samples; onLoad(id, {sql, variables, names}). */
+/** Fill each Load menu with "Local file" and the samples; onLoad(id, {sql, names}). */
 async function setupLoadMenus(onLoad) {
   const menus = [...document.querySelectorAll(".menu")];
   const addItem = (menu, label, action) => {

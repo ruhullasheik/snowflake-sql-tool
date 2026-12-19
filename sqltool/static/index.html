@@ -18,7 +18,6 @@
     <label><input type="radio" name="mode" value="none"><span>Keep layout</span></label>
   </fieldset>
   <label><input type="checkbox" id="replaceNames" checked> Replace names</label>
-  <label><input type="checkbox" id="substitute" checked> Substitute variables</label>
   <label class="format-only">Keywords
     <select id="keywordCase">
       <option value="upper">UPPER</option>
@@ -41,20 +40,8 @@
   </section>
 
   <section class="names">
-    <div class="bar">
-      <label for="names">Replace names (JSON)</label>
-      <button type="button" data-load="names">Load file</button>
-    </div>
-    <textarea id="names" spellcheck="false" placeholder='{"STATIC_DB.SCHEMA_DB": "{db}.{schema}"}'></textarea>
-  </section>
-
-  <section class="variables">
-    <div class="bar">
-      <label for="variables">Variables (JSON)</label>
-      <button type="button" data-load="variables">Load file</button>
-      <input type="file" id="file" accept=".json,application/json" hidden>
-    </div>
-    <textarea id="variables" spellcheck="false" placeholder='{"db": "PROD", "schema": "SALES", "start_date": "1990-01-01"}'></textarea>
+    <div class="bar"><label for="names">Replace names (JSON)</label></div>
+    <textarea id="names" spellcheck="false" placeholder='{"STATIC_DB.SCHEMA_DB": "PROD.SALES", "{start_date}": "1990-01-01"}'></textarea>
   </section>
 
   <section class="output">

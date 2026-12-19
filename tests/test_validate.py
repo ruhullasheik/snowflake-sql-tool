@@ -21,7 +21,7 @@ from sqltool.validate import validate
     ],
 )
 def test_errors(sql, line, message):
-    errors = validate(sql, {})["errors"]
+    errors = validate(sql)["errors"]
     assert errors[0]["line"] == line
     assert message in errors[0]["message"]
 
@@ -39,8 +39,8 @@ def test_errors(sql, line, message):
     ],
 )
 def test_valid(sql):
-    assert validate(sql, {}) == {"errors": [], "unchecked": []}
+    assert validate(sql) == {"errors": [], "unchecked": []}
 
 
 def test_reports_what_it_cannot_check():
-    assert validate("begin let x := 1; return x; end", {}) == {"errors": [], "unchecked": ["BEGIN"]}
+    assert validate("begin let x := 1; return x; end") == {"errors": [], "unchecked": ["BEGIN"]}
