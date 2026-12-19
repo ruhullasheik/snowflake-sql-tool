@@ -93,10 +93,10 @@ storage, so avoid putting secrets in them.
 
 ## Publishing
 
-`web` is the whole site, with no build step. On
-[Cloudflare Pages](https://pages.cloudflare.com), connect the repository, leave the
-build command empty and set the build output directory to `web`. Keep Web Analytics
-off, so that the privacy message stays true.
+`web` is the whole site, with no build step, and `wrangler.jsonc` tells Cloudflare to
+publish it. In the Cloudflare dashboard, create an application from the repository
+under Workers & Pages, leave the build command empty and keep the deploy command
+`npx wrangler deploy`. Keep Web Analytics off, so that the privacy message stays true.
 
 ## Contributing
 

@@ -12,7 +12,7 @@ NAMES_FILE = ROOT / "names.json"  # optional
 
 
 def read_headers() -> dict[str, str]:
-    """The headers Cloudflare Pages sends with every file, so both behave the same."""
+    """The headers Cloudflare sends with every file, so both behave the same."""
     lines = (WEB / "_headers").read_text(encoding="utf-8").splitlines()
     return dict(line.strip().split(": ", 1) for line in lines if line.startswith("  "))
 

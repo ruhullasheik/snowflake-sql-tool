@@ -51,5 +51,5 @@ def test_other_project_files_are_not_served(get):
             get(path)
 
 
-def test_files_fit_cloudflare_pages():
+def test_files_fit_on_cloudflare():
     assert all(path.stat().st_size < 25 * 1024 * 1024 for path in main.WEB.rglob("*") if path.is_file())
