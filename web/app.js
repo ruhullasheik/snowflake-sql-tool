@@ -1,4 +1,4 @@
-import { $, formatSql, setupLoadMenu, stats } from "./common.js";
+import { $, formatJson, formatSql, setupLoadMenu, stats } from "./common.js";
 import { minify, replaceText } from "./sqltext.js";
 import { isReady, isStarted, parse, prepare } from "./syntax.js";
 import { checkNoSemicolon, checkOrderBy, checkSyntax, checkWord } from "./validate.js";
@@ -29,6 +29,19 @@ function parseNames() {
     data[key] = String(value);
   }
   return data;
+}
+
+/** Tidy a paste in the Replace-Names box, keeping the caret in place and Ctrl+Z working. */
+function formatPastedNames() {
+  const box = $("names");
+  const text = formatJson(box.value);
+  if (text === box.value) return;
+  let left = box.value.slice(0, box.selectionStart).replace(/\s/g, "").length;
+  let caret = 0;
+  while (left > 0) if (/\S/.test(text[caret++])) left--;
+  box.select();
+  document.execCommand("insertText", false, text);
+  box.setSelectionRange(caret, caret);
 }
 
 /** Select a line of the query and scroll to it. */
@@ -243,6 +256,7 @@ async function restore() {
     const response = await fetch("names.json");
     if (response.ok) $("names").value = (await response.text()).trim();
   }
+  $("names").value = formatJson($("names").value);
 }
 
 /** Add a sample's replacements without changing any the user already has. */
@@ -275,6 +289,15 @@ for (const id of ["sql", "names"]) {
     timer = setTimeout(run, 200);
   });
 }
+// Formatting while typing would fight the user, so wait for a paste or for leaving the box.
+$("names").addEventListener("input", (event) => {
+  if (event.inputType === "insertFromPaste") formatPastedNames();
+});
+$("names").addEventListener("change", () => {
+  const text = formatJson($("names").value);
+  if (text !== $("names").value) $("names").value = text;
+  save();
+});
 document.querySelector("header").addEventListener("change", run);
 $("replaceNames").addEventListener("change", clearResults);
 

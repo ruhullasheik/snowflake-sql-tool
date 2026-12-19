@@ -28,6 +28,36 @@ export function formatSql(sql, keywordCase, tabWidth) {
   });
 }
 
+/**
+ * Indent JSON, or return the text as it is if it is not valid. Only the spacing changes:
+ * JSON.stringify would also drop repeated keys, reorder keys and rewrite numbers.
+ */
+export function formatJson(text) {
+  try {
+    JSON.parse(text);
+  } catch {
+    return text;
+  }
+  let depth = 0;
+  const newLine = () => `\n${"  ".repeat(depth)}`;
+  return text
+    .match(/"(?:[^"\\]|\\.)*"|[{[]\s*[}\]]|[{}[\],:]|[^\s{}[\],:"]+/g)
+    .map((token) => {
+      if (/^[{[]\s*[}\]]$/.test(token)) return token[0] + token.at(-1);
+      if (token === "{" || token === "[") {
+        depth++;
+        return token + newLine();
+      }
+      if (token === "}" || token === "]") {
+        depth--;
+        return newLine() + token;
+      }
+      if (token === ",") return token + newLine();
+      return token === ":" ? ": " : token;
+    })
+    .join("");
+}
+
 export function stats(text, tokens) {
   const parts = [`${text.length.toLocaleString()} chars`];
   if (tokens !== undefined) parts.unshift(`${tokens.toLocaleString()} tokens`);
