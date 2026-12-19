@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare - Snowflake SQL tool</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Snowflake SQL</h1>
+  <nav><a href="/">Query</a><a href="compare.html" aria-current="page">Compare</a></nav>
+  <label><input type="checkbox" id="format" checked> Format before comparing</label>
+  <label><input type="checkbox" id="wrap" checked> Wrap text</label>
+</header>
+
+<main class="compare">
+  <section>
+    <div class="bar">
+      <label for="left">First query</label><span id="leftStats" class="stats"></span>
+      <button type="button" data-load="left">Load file</button>
+    </div>
+    <textarea id="left" spellcheck="false" autofocus placeholder="Paste the first query"></textarea>
+  </section>
+  <section>
+    <div class="bar">
+      <label for="right">Second query</label><span id="rightStats" class="stats"></span>
+      <button type="button" data-load="right">Load file</button>
+    </div>
+    <textarea id="right" spellcheck="false" placeholder="Paste the second query"></textarea>
+  </section>
+  <section id="differences">
+    <div class="bar">
+      <strong>Differences</strong><span id="summary" class="stats" role="status"></span>
+      <button type="button" id="fullscreen">Full screen</button>
+    </div>
+    <div id="diff" tabindex="0" aria-label="Differences"></div>
+    <p id="message" role="status"></p>
+  </section>
+</main>
+<input type="file" id="file" accept=".sql,.txt,text/plain" hidden>
+
+<script src="vendor/sql-formatter.min.js"></script>
+<script src="common.js"></script>
+<script src="compare.js"></script>
+</body>
+</html>

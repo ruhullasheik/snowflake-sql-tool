@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snowflake SQL tool</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Snowflake SQL</h1>
+  <nav><a href="/" aria-current="page">Query</a><a href="compare.html">Compare</a></nav>
+  <fieldset class="modes">
+    <legend class="sr">Output</legend>
+    <label><input type="radio" name="mode" value="format" checked><span>Format</span></label>
+    <label><input type="radio" name="mode" value="minify"><span>Minify</span></label>
+    <label><input type="radio" name="mode" value="none"><span>Keep layout</span></label>
+  </fieldset>
+  <label><input type="checkbox" id="substitute" checked> Substitute variables</label>
+  <label class="format-only">Keywords
+    <select id="keywordCase">
+      <option value="upper">UPPER</option>
+      <option value="lower">lower</option>
+      <option value="preserve">As written</option>
+    </select>
+  </label>
+  <label class="format-only">Indent
+    <select id="tabWidth"><option>2</option><option selected>4</option></select>
+  </label>
+</header>
+
+<main>
+  <section class="input">
+    <div class="bar"><label for="sql">Query</label><span id="inputStats" class="stats"></span></div>
+    <textarea id="sql" spellcheck="false" autofocus placeholder="Paste a Snowflake query"></textarea>
+  </section>
+
+  <section class="variables">
+    <div class="bar">
+      <label for="variables">Variables (JSON)</label>
+      <button type="button" id="load">Load file</button>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+    </div>
+    <textarea id="variables" spellcheck="false" placeholder='{"db": "PROD", "start_date": "2024-01-01"}'></textarea>
+  </section>
+
+  <section class="output">
+    <div class="bar">
+      <label for="result">Result</label><span id="outputStats" class="stats"></span>
+      <button type="button" id="copy">Copy</button>
+    </div>
+    <textarea id="result" spellcheck="false" readonly></textarea>
+    <p id="message" role="status"></p>
+  </section>
+</main>
+
+<script src="vendor/sql-formatter.min.js"></script>
+<script src="common.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
