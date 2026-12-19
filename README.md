@@ -101,6 +101,10 @@ publish it. In the Cloudflare dashboard, create an application from the reposito
 under Workers & Pages, leave the build command empty and keep the deploy command
 `npx wrangler deploy`. Keep Web Analytics off, so that the privacy message stays true.
 
+Every merge into `main` goes live and also creates a GitHub release, numbered one
+higher than the last (v1.0.1, v1.0.2). For a bigger step, create a release such as
+v1.1.0 by hand, and the next ones continue from it.
+
 ## Contributing
 
 Ideas, fixes and improvements are all welcome, big or small. Open an
