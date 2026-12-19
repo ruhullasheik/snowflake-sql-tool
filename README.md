@@ -45,6 +45,9 @@ Every key in the Replace-Names box is replaced with its value:
 }
 ```
 
+The JSON is indented for you when it loads, when you paste and when you leave the box.
+Text that is not valid JSON is left as it is.
+
 This is a plain text replacement, so any placeholder style works:
 
 - Keys must match exactly, including upper and lower case.
