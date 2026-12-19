@@ -112,25 +112,27 @@ main {
   border-radius: 12px;
   background: var(--bg);
   display: grid;
-  --split: 50%; /* width of the left side, set by dragging the splitter */
+  /* Set by dragging the splitters: width of the left side, height of the lower panels. */
+  --split: 50%;
+  --lower: 33%;
   grid-template:
-    "input input output" 2fr
-    "names rules output" 1fr
+    "input input output" minmax(0, 1fr)
+    "names rules output" var(--lower)
     / calc(var(--split) / 2) calc(var(--split) / 2) minmax(0, 1fr);
 }
 
 /* With one of the two lower panels folded, they stack so the open one gets the full width. */
 main:has(.names.folded) {
   grid-template-areas: "input input output" "names names output" "rules rules output";
-  grid-template-rows: 2fr auto 1fr;
+  grid-template-rows: minmax(0, 1fr) auto var(--lower);
 }
 main:has(.rules.folded) {
   grid-template-areas: "input input output" "names names output" "rules rules output";
-  grid-template-rows: 2fr 1fr auto;
+  grid-template-rows: minmax(0, 1fr) var(--lower) auto;
 }
 main:has(.names.folded):has(.rules.folded) {
   grid-template-areas: "input input output" "names rules output";
-  grid-template-rows: 1fr auto;
+  grid-template-rows: minmax(0, 1fr) auto;
 }
 .folded > :not(.bar) { display: none; }
 .folded .bar { border-bottom: 0; }
@@ -142,18 +144,13 @@ section, form { display: flex; flex-direction: column; min-width: 0; min-height:
 main:has(.names.folded) .rules:not(.folded), main:has(.names:not(.folded)) .rules.folded { border-left: 0; }
 .output { grid-area: output; border-left: 1px solid var(--line); }
 
-#splitter {
-  grid-area: output;
-  z-index: 1;
-  width: 9px;
-  margin-left: -4px;
-  cursor: col-resize;
-  touch-action: none;
-  user-select: none;
-}
-#splitter:hover, #splitter:focus-visible, #splitter.dragging {
+.splitter { z-index: 1; touch-action: none; user-select: none; }
+#splitter { grid-area: output; width: 9px; margin-left: -4px; cursor: col-resize; --line-size: 3px 100%; }
+#lower-splitter { grid-area: 2 / 1 / auto / 3; align-self: start; height: 9px; margin-top: -4px; cursor: row-resize; --line-size: 100% 3px; }
+main:has(.names.folded):has(.rules.folded) #lower-splitter { display: none; }
+.splitter:hover, .splitter:focus-visible, .splitter.dragging {
   outline: none;
-  background: linear-gradient(var(--accent), var(--accent)) center / 3px 100% no-repeat;
+  background: linear-gradient(var(--accent), var(--accent)) center / var(--line-size) no-repeat;
 }
 
 .bar {
@@ -215,7 +212,7 @@ button { cursor: pointer; }
 .menu summary::after { content: " \25be"; }
 .menu div {
   position: absolute;
-  z-index: 1;
+  z-index: 2; /* above the splitters */
   right: 0;
   top: calc(100% + 4px);
   padding: 5px;
@@ -249,7 +246,7 @@ button:hover { border-color: var(--accent); }
 @media (max-width: 760px) {
   body { height: auto; }
   main { display: block; }
-  #splitter { display: none; }
+  main .splitter { display: none; }
   section textarea { min-height: 40vh; }
   .names textarea { min-height: 20vh; }
   .rules { border-left: 0; }

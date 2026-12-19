@@ -165,40 +165,61 @@ async function run() {
   $("inputStats").title = $("outputStats").title = title;
 }
 
-let split = 50;
+/** The draggable lines. Each sets a size, as a percentage of the page, that style.css uses. */
+const SPLITTERS = {
+  // Width of the left side.
+  split: {
+    id: "splitter",
+    initial: 50,
+    keys: { ArrowLeft: -2, ArrowRight: 2 },
+    sizeAt: ({ clientX }, { left, width }) => ((clientX - left) / width) * 100,
+  },
+  // Height of the lower panels. A folded one is a title outside this height.
+  lower: {
+    id: "lower-splitter",
+    initial: 33,
+    keys: { ArrowUp: 2, ArrowDown: -2 },
+    sizeAt: ({ clientY }, { bottom, height }) => {
+      const title = document.querySelector("main > .folded")?.offsetHeight ?? 0;
+      return ((bottom - title - clientY) / height) * 100;
+    },
+  },
+};
+const sizes = {};
 
-/** Set the width of the left side, as a percentage of the page. */
-function setSplit(percent) {
-  split = Math.min(75, Math.max(25, percent));
-  document.querySelector("main").style.setProperty("--split", `${split}%`);
-  $("splitter").setAttribute("aria-valuenow", Math.round(split));
+function setSize(name, percent) {
+  const splitter = $(SPLITTERS[name].id);
+  const [min, max] = ["aria-valuemin", "aria-valuemax"].map((limit) => Number(splitter.getAttribute(limit)));
+  sizes[name] = Math.min(max, Math.max(min, percent));
+  document.querySelector("main").style.setProperty(`--${name}`, `${sizes[name]}%`);
+  splitter.setAttribute("aria-valuenow", Math.round(sizes[name]));
 }
 
-function setupSplitter() {
-  const splitter = $("splitter");
-  const stop = () => {
-    splitter.classList.remove("dragging");
-    save();
-  };
+function setupSplitter(name) {
+  const { id, initial, keys, sizeAt } = SPLITTERS[name];
+  const splitter = $(id);
+  setSize(name, initial);
   splitter.addEventListener("pointerdown", (event) => {
     splitter.setPointerCapture(event.pointerId);
     splitter.classList.add("dragging");
   });
   splitter.addEventListener("pointermove", (event) => {
     if (!splitter.hasPointerCapture(event.pointerId)) return;
-    const { left, width } = document.querySelector("main").getBoundingClientRect();
-    setSplit(((event.clientX - left) / width) * 100);
+    setSize(name, sizeAt(event, document.querySelector("main").getBoundingClientRect()));
   });
-  splitter.addEventListener("lostpointercapture", stop);
+  splitter.addEventListener("lostpointercapture", () => {
+    splitter.classList.remove("dragging");
+    save();
+  });
   splitter.addEventListener("dblclick", () => {
-    setSplit(50);
+    setSize(name, initial);
     save();
   });
   splitter.addEventListener("keydown", (event) => {
-    const step = { ArrowLeft: -2, ArrowRight: 2 }[event.key];
+    const step = keys[event.key];
     if (!step) return;
     event.preventDefault();
-    setSplit(split + step);
+    setSize(name, sizes[name] + step);
     save();
   });
 }
@@ -228,7 +249,7 @@ function save() {
     replaceNames: $("replaceNames").checked,
     keywordCase: $("keywordCase").value,
     tabWidth: $("tabWidth").value,
-    split,
+    ...sizes,
     folded: FOLDABLE.filter(isFolded),
     word: $("word").value,
     rules: RULES.filter((rule) => $(`rule-${rule}`).checked),
@@ -251,7 +272,7 @@ async function restore() {
   if (state) {
     for (const id of ["sql", "names", "keywordCase", "tabWidth"]) $(id).value = state[id] ?? "";
     $("replaceNames").checked = state.replaceNames ?? true;
-    setSplit(state.split ?? 50);
+    for (const name in SPLITTERS) setSize(name, state[name] ?? SPLITTERS[name].initial);
     for (const panel of FOLDABLE) setFolded(panel, state.folded?.includes(panel) ?? false);
     $("word").value = state.word ?? "";
     if (state.rules) for (const rule of RULES) $(`rule-${rule}`).checked = state.rules.includes(rule);
@@ -399,6 +420,6 @@ function setupFullscreen() {
 setupTheme();
 setupMessage();
 setupFullscreen();
-setupSplitter();
+for (const name in SPLITTERS) setupSplitter(name);
 setupFolding();
 restore().finally(run);
