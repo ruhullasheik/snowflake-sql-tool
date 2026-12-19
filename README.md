@@ -104,7 +104,7 @@ Ideas, fixes and improvements are all welcome, big or small. Open an
 [issue](https://github.com/ruhullasheik/sql4mat/issues) to discuss one, or send a
 [pull request](https://github.com/ruhullasheik/sql4mat/pulls). Please run the
 tests first. They need [uv](https://docs.astral.sh/uv/) and
-[Node.js](https://nodejs.org) 22 or later:
+[Node.js](https://nodejs.org) 22 or later. GitHub also runs them on every pull request:
 
 ```
 npm test
