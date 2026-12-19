@@ -1,7 +1,7 @@
 {
   "db": "PROD",
   "schema": "SALES",
-  "filter_date": "1990-01-01",
+  "start_date": "1990-01-01",
   "regions": ["US", "EU"],
   "min_amount": 100
 }

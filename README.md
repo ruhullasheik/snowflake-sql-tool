@@ -13,6 +13,15 @@ uv run main.py
 
 Open http://127.0.0.1:8000. Use `--port` to change the port.
 
+## Loading a query
+
+Load opens a local `.sql` file or one of the samples: simple, medium or huge.
+The samples are invented, and between them use every variable style below.
+Loading one adds the variables and names it needs, without changing yours.
+
+To add a sample, put `NAME.sql` in `sqltool/samples`, with an optional
+`NAME.json` holding its `variables` and `names`.
+
 ## Variables
 
 Type JSON into the Variables box, load a JSON file, or copy
@@ -29,7 +38,7 @@ Lists become comma-separated literals, for use in `IN (...)`. Nested objects are
 read with dots: `{{ env.db }}`. Other Jinja (`{% if %}`, filters, `ref()`) is not
 evaluated. Variables without a value stay in place and are listed under the result.
 
-A `{x}` variable whose name looks like a date, such as `{filter_date}`, gets
+A `{x}` variable whose name looks like a date, such as `{start_date}`, gets
 `1990-01-01` when it has no value. The page says when it does this.
 
 ## Replacing names

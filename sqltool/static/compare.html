@@ -19,14 +19,14 @@
   <section>
     <div class="bar">
       <label for="left">First query</label><span id="leftStats" class="stats"></span>
-      <button type="button" data-load="left">Load file</button>
+      <details class="menu" data-sql="left"><summary>Load</summary><div></div></details>
     </div>
     <textarea id="left" spellcheck="false" autofocus placeholder="Paste the first query"></textarea>
   </section>
   <section>
     <div class="bar">
       <label for="right">Second query</label><span id="rightStats" class="stats"></span>
-      <button type="button" data-load="right">Load file</button>
+      <details class="menu" data-sql="right"><summary>Load</summary><div></div></details>
     </div>
     <textarea id="right" spellcheck="false" placeholder="Paste the second query"></textarea>
   </section>
@@ -39,7 +39,6 @@
     <p id="message" role="status"></p>
   </section>
 </main>
-<input type="file" id="file" accept=".sql,.txt,text/plain" hidden>
 
 <script src="vendor/sql-formatter.min.js"></script>
 <script src="common.js"></script>

@@ -33,7 +33,9 @@
 
 <main>
   <section class="input">
-    <div class="bar"><label for="sql">Query</label><span id="inputStats" class="stats"></span></div>
+    <div class="bar"><label for="sql">Query</label><span id="inputStats" class="stats"></span>
+      <details class="menu" data-sql="sql"><summary>Load</summary><div></div></details>
+    </div>
     <textarea id="sql" spellcheck="false" autofocus placeholder="Paste a Snowflake query"></textarea>
     <div id="check" role="status"></div>
   </section>
@@ -52,7 +54,7 @@
       <button type="button" data-load="variables">Load file</button>
       <input type="file" id="file" accept=".json,application/json" hidden>
     </div>
-    <textarea id="variables" spellcheck="false" placeholder='{"db": "PROD", "schema": "SALES", "filter_date": "1990-01-01"}'></textarea>
+    <textarea id="variables" spellcheck="false" placeholder='{"db": "PROD", "schema": "SALES", "start_date": "1990-01-01"}'></textarea>
   </section>
 
   <section class="output">

@@ -1,0 +1,29 @@
+{
+  "variables": {
+    "db": "RETAIL",
+    "schema": "SALES",
+    "geo_db": "SHARED",
+    "as_of_day": "2024-12-31",
+    "window": {
+      "months": 12
+    },
+    "min_orders": 2,
+    "vip_spend": 5000,
+    "currency": "EUR",
+    "channels": [
+      "WEB",
+      "APP",
+      "SHOP"
+    ],
+    "markets": [
+      "Europe",
+      "North America"
+    ],
+    "team_name": "Marketing"
+  },
+  "names": {
+    "STATIC_DB.SCHEMA_DB": "${db}.${schema}",
+    "STATIC_DB": "${db}",
+    "REFERENCE_DB": "{{ geo_db }}"
+  }
+}

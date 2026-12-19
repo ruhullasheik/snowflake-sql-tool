@@ -89,6 +89,29 @@ button, select {
   font: inherit;
 }
 button { cursor: pointer; }
+
+.menu { position: relative; margin-left: auto; }
+.menu summary {
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+  cursor: pointer;
+}
+.menu summary:hover { border-color: var(--accent); }
+.menu div {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  top: calc(100% + 4px);
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+}
+.menu button { display: block; width: 100%; border: 0; text-align: left; white-space: nowrap; }
+.menu button:hover { background: var(--panel); }
+
 button:hover { border-color: var(--accent); }
 
 #message { margin: 0; padding: 8px 16px; border-top: 1px solid var(--line); color: var(--error); overflow-wrap: anywhere; }

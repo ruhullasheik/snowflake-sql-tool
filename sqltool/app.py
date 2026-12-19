@@ -16,6 +16,7 @@ from sqltool.validate import validate
 ROOT = Path(__file__).resolve().parent
 VARIABLES_FILE = ROOT.parent / "variables.json"
 NAMES_FILE = ROOT.parent / "names.json"
+SAMPLES_DIR = ROOT / "samples"
 ENCODING = "o200k_base"
 
 log = logging.getLogger("uvicorn.error")
@@ -126,6 +127,23 @@ def _read_config(path: Path) -> dict[str, Any]:
 def config() -> dict[str, dict[str, Any]]:
     """Defaults from the optional JSON files in the project folder."""
     return {"variables": _read_config(VARIABLES_FILE), "names": _read_config(NAMES_FILE)}
+
+
+class Sample(BaseModel):
+    name: str
+    sql: str
+    variables: dict[str, Any] = {}
+    names: dict[str, str] = {}
+
+
+@app.get("/api/samples")
+def samples() -> list[Sample]:
+    """Every samples/NAME.sql, shortest first, with settings from an optional NAME.json."""
+    found = [
+        Sample(name=path.stem, sql=path.read_text(encoding="utf-8"), **_read_config(path.with_suffix(".json")))
+        for path in SAMPLES_DIR.glob("*.sql")
+    ]
+    return sorted(found, key=lambda sample: len(sample.sql))
 
 
 app.mount("/", StaticFiles(directory=ROOT / "static", html=True))

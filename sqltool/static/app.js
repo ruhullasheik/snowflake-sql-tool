@@ -147,6 +147,28 @@ async function restore() {
   }
 }
 
+/** Add a sample's settings without changing any the user already has. */
+function addMissing(id, defaults) {
+  let current;
+  try {
+    current = parseJson(id, id);
+  } catch {
+    return; // Leave text that is still being edited alone.
+  }
+  if (Object.keys(defaults).some((key) => !(key in current))) {
+    $(id).value = JSON.stringify({ ...defaults, ...current }, null, 2);
+  }
+}
+
+setupLoadMenus((id, { sql, variables = {}, names = {} }) => {
+  $(id).value = sql;
+  $(id).setSelectionRange(0, 0);
+  $(id).scrollTop = 0;
+  addMissing("variables", variables);
+  addMissing("names", names);
+  run();
+});
+
 let timer;
 for (const id of ["sql", "variables", "names"]) {
   $(id).addEventListener("input", () => {

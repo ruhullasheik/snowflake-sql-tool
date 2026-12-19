@@ -29,7 +29,7 @@ def test_errors(sql, line, message):
 @pytest.mark.parametrize(
     "sql",
     [
-        "with p as (select {filter_date} as d) select * from {db}.{schema}.t cross join p where t.x > p.d;",
+        "with p as (select {start_date} as d) select * from {db}.{schema}.t cross join p where t.x > p.d;",
         "select listagg(coalesce(a, ''), '|~|') within group (order by b) from t",
         r"select regexp_replace(a, '[[:punct:]]|\\.|([[:alpha:]]*$)', '', 1, 1, 'i') from t",
         "{% if x %}\nselect {{ ref('a') }}, :b, $c from &d.t\n{% endif %}",

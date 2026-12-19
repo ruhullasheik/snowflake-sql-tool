@@ -33,22 +33,22 @@ def test_substitute_reports_missing_once():
 @pytest.mark.parametrize(
     ("sql", "expected"),
     [
-        ("where d > {filter_date}", "where d > '2020-05-01'"),
-        ("where d > '{filter_date}'", "where d > '2020-05-01'"),
-        ("to_timestamp('{ filter_date } 00:00:00')", "to_timestamp('2020-05-01 00:00:00')"),
+        ("where d > {start_date}", "where d > '2020-05-01'"),
+        ("where d > '{start_date}'", "where d > '2020-05-01'"),
+        ("to_timestamp('{ start_date } 00:00:00')", "to_timestamp('2020-05-01 00:00:00')"),
         ("from {db}.{schema}.t", "from PROD.S.t"),
         ("d > {quoted} or d > '{quoted}'", "d > '2020-05-01' or d > '2020-05-01'"),
     ],
 )
 def test_single_brace_variables(sql, expected):
-    variables = {"filter_date": "2020-05-01", "db": "PROD", "schema": "S", "quoted": "'2020-05-01'"}
+    variables = {"start_date": "2020-05-01", "db": "PROD", "schema": "S", "quoted": "'2020-05-01'"}
     assert substitute(sql, variables) == (expected, [], [])
 
 
 def test_date_variables_without_a_value_get_a_sample():
-    sql = "d > {filter_date} and e > '{start_dt}' and f = {last_update} and {'a': 1}"
+    sql = "d > {start_date} and e > '{start_dt}' and f = {last_update} and {'a': 1}"
     expected = "d > '1990-01-01' and e > '1990-01-01' and f = {last_update} and {'a': 1}"
-    assert substitute(sql, {}) == (expected, ["{last_update}"], ["{filter_date}", "{start_dt}"])
+    assert substitute(sql, {}) == (expected, ["{last_update}"], ["{start_date}", "{start_dt}"])
 
 
 @pytest.mark.parametrize(

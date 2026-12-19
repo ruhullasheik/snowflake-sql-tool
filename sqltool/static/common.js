@@ -47,3 +47,52 @@ function stats(text, tokens) {
   if (tokens !== undefined) parts.unshift(`${tokens.toLocaleString()} tokens`);
   return parts.join(", ");
 }
+
+function pickFile(accept) {
+  return new Promise((resolve) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = accept;
+    input.addEventListener("change", () => resolve(input.files[0]));
+    input.click();
+  });
+}
+
+/** Fill each Load menu with "Local file" and the samples; onLoad(id, {sql, variables, names}). */
+async function setupLoadMenus(onLoad) {
+  const menus = [...document.querySelectorAll(".menu")];
+  const addItem = (menu, label, action) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.addEventListener("click", () => {
+      menu.open = false;
+      action();
+    });
+    menu.lastElementChild.append(button);
+  };
+
+  for (const menu of menus) {
+    addItem(menu, "Local file\u2026", async () => {
+      const file = await pickFile(".sql,.txt,text/plain");
+      onLoad(menu.dataset.sql, { sql: await file.text() });
+    });
+  }
+  document.addEventListener("click", (event) => {
+    for (const menu of menus) if (!menu.contains(event.target)) menu.open = false;
+  });
+  document.addEventListener("keydown", (event) => {
+    const menu = event.key === "Escape" && menus.find((item) => item.open);
+    if (!menu) return;
+    menu.open = false;
+    menu.firstElementChild.focus();
+  });
+
+  const samples = await api("samples").catch(() => []);
+  for (const menu of menus) {
+    for (const sample of samples) {
+      const lines = sample.sql.trimEnd().split("\n").length;
+      addItem(menu, `Sample: ${sample.name} (${lines} lines)`, () => onLoad(menu.dataset.sql, sample));
+    }
+  }
+}

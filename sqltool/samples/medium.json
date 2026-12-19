@@ -1,0 +1,14 @@
+{
+  "variables": {
+    "db": "RETAIL",
+    "schema": "SALES",
+    "from_day": "2024-01-01",
+    "to_day": "2024-12-31",
+    "regions": [
+      "EU",
+      "US"
+    ],
+    "min_revenue": 500
+  },
+  "names": {}
+}

@@ -133,18 +133,8 @@ $("wrap").addEventListener("change", () => {
   save();
 });
 
-let loadInto = "left";
-document.querySelectorAll("[data-load]").forEach((button) =>
-  button.addEventListener("click", () => {
-    loadInto = button.dataset.load;
-    $("file").click();
-  }),
-);
-$("file").addEventListener("change", async () => {
-  const [file] = $("file").files;
-  if (!file) return;
-  $(loadInto).value = await file.text();
-  $("file").value = "";
+setupLoadMenus((side, { sql }) => {
+  $(side).value = sql;
   run();
 });
 
