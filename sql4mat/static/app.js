@@ -1,5 +1,5 @@
-const STORAGE_KEY = "snowflake-sql-tool";
-const THEME_KEY = "snowflake-sql-tool-theme"; // also read in index.html
+const STORAGE_KEY = "sql4mat";
+const THEME_KEY = "sql4mat-theme"; // also read in index.html
 
 const mode = () => document.querySelector("input[name=mode]:checked").value;
 

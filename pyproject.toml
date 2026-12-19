@@ -1,7 +1,7 @@
 [project]
-name = "snowflake-sql-tool"
+name = "sql4mat"
 version = "0.1.0"
-description = "Format, minify and fill in variables in Snowflake SQL, with token counts"
+description = "Format, minify, validate and replace names in Snowflake SQL, with token counts"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

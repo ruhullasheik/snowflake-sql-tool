@@ -11,7 +11,7 @@ import sqlglot
 from sqlglot import exp
 from sqlglot.errors import ErrorLevel, ParseError, SqlglotError
 
-from sqltool.sqltext import Token, lex
+from sql4mat.sqltext import Token, lex
 
 # sqlglot logs a warning for statements it cannot parse; they are reported below.
 logging.getLogger("sqlglot").setLevel(logging.ERROR)

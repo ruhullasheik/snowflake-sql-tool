@@ -1,6 +1,6 @@
 import pytest
 
-from sqltool.validate import check_no_semicolon, check_order_by, check_syntax, check_word, validate
+from sql4mat.validate import check_no_semicolon, check_order_by, check_syntax, check_word, validate
 
 
 @pytest.mark.parametrize(

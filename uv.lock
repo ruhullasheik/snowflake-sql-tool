@@ -563,7 +563,7 @@ wheels = [
 ]
 
 [[package]]
-name = "snowflake-sql-tool"
+name = "sql4mat"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

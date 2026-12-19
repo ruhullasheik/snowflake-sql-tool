@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from sqltool import app as app_module
+from sql4mat import app as app_module
 
 client = TestClient(app_module.app)
 
@@ -50,5 +50,5 @@ def test_unknown_rules_are_rejected():
 
 
 def test_index_and_vendored_formatter_are_served():
-    assert "Snowflake SQL" in client.get("/").text
+    assert "<h1>sql4mat</h1>" in client.get("/").text
     assert client.get("/vendor/sql-formatter.min.js").status_code == 200

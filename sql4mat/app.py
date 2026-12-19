@@ -9,8 +9,8 @@ from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from sqltool.sqltext import minify, replace_text
-from sqltool.validate import validate
+from sql4mat.sqltext import minify, replace_text
+from sql4mat.validate import validate
 
 ROOT = Path(__file__).resolve().parent
 NAMES_FILE = ROOT.parent / "names.json"
@@ -18,7 +18,7 @@ SAMPLES_DIR = ROOT / "samples"
 ENCODING = "o200k_base"
 
 log = logging.getLogger("uvicorn.error")
-app = FastAPI(title="Snowflake SQL tool")
+app = FastAPI(title="sql4mat")
 
 
 class TransformRequest(BaseModel):

@@ -2,9 +2,9 @@ import re
 
 import pytest
 
-from sqltool.app import samples
-from sqltool.sqltext import minify, replace_text
-from sqltool.validate import check_syntax
+from sql4mat.app import samples
+from sql4mat.sqltext import minify, replace_text
+from sql4mat.validate import check_syntax
 
 SAMPLES = samples()
 

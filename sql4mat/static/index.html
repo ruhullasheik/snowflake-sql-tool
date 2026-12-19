@@ -3,13 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Snowflake SQL tool</title>
+<title>sql4mat</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 <script>
-  // Set the saved theme before the page is drawn, so it does not flash.
   try {
-    document.documentElement.dataset.theme = localStorage.getItem("snowflake-sql-tool-theme") ?? "";
+    // Move anything saved under the tool's old name.
+    for (const suffix of ["", "-theme"]) {
+      const saved = localStorage.getItem(`snowflake-sql-tool${suffix}`);
+      if (saved === null) continue;
+      localStorage.setItem(`sql4mat${suffix}`, saved);
+      localStorage.removeItem(`snowflake-sql-tool${suffix}`);
+    }
+    // Set the saved theme before the page is drawn, so it does not flash.
+    document.documentElement.dataset.theme = localStorage.getItem("sql4mat-theme") ?? "";
   } catch {
     // Storage is blocked; follow the system theme.
   }
@@ -17,7 +24,7 @@
 </head>
 <body>
 <header>
-  <h1>Snowflake SQL</h1>
+  <h1>sql4mat</h1>
   <fieldset class="modes">
     <legend class="sr">Output</legend>
     <label><input type="radio" name="mode" value="format" checked><span>Format</span></label>

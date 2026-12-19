@@ -1,4 +1,4 @@
-# Snowflake SQL tool
+# sql4mat
 
 A plain local web page for Snowflake queries. It formats, minifies, checks
 syntax, replaces names and placeholders with your values, and shows token counts
@@ -18,7 +18,7 @@ Load opens a local `.sql` file or one of the samples: simple, medium or huge.
 The samples are invented and use several placeholder styles. Loading one adds
 the replacements it needs, without changing yours.
 
-To add a sample, put `NAME.sql` in `sqltool/samples`, with an optional
+To add a sample, put `NAME.sql` in `sql4mat/samples`, with an optional
 `NAME.json` holding its replacements.
 
 ## Replacing names
@@ -83,4 +83,4 @@ uv run pytest
 ```
 
 Formatting uses [sql-formatter](https://github.com/sql-formatter-org/sql-formatter)
-(MIT), bundled in `sqltool/static/vendor`.
+(MIT), bundled in `sql4mat/static/vendor`.

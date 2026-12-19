@@ -1,6 +1,6 @@
 import pytest
 
-from sqltool.sqltext import minify, replace_text
+from sql4mat.sqltext import minify, replace_text
 
 
 @pytest.mark.parametrize(
