@@ -135,6 +135,44 @@ async function run() {
   $("inputStats").title = $("outputStats").title = title;
 }
 
+let split = 50;
+
+/** Set the width of the left side, as a percentage of the page. */
+function setSplit(percent) {
+  split = Math.min(75, Math.max(25, percent));
+  document.querySelector("main").style.setProperty("--split", `${split}%`);
+  $("splitter").setAttribute("aria-valuenow", Math.round(split));
+}
+
+function setupSplitter() {
+  const splitter = $("splitter");
+  const stop = () => {
+    splitter.classList.remove("dragging");
+    save();
+  };
+  splitter.addEventListener("pointerdown", (event) => {
+    splitter.setPointerCapture(event.pointerId);
+    splitter.classList.add("dragging");
+  });
+  splitter.addEventListener("pointermove", (event) => {
+    if (!splitter.hasPointerCapture(event.pointerId)) return;
+    const { left, width } = document.querySelector("main").getBoundingClientRect();
+    setSplit(((event.clientX - left) / width) * 100);
+  });
+  splitter.addEventListener("lostpointercapture", stop);
+  splitter.addEventListener("dblclick", () => {
+    setSplit(50);
+    save();
+  });
+  splitter.addEventListener("keydown", (event) => {
+    const step = { ArrowLeft: -2, ArrowRight: 2 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    setSplit(split + step);
+    save();
+  });
+}
+
 function save() {
   const state = {
     sql: $("sql").value,
@@ -143,6 +181,7 @@ function save() {
     replaceNames: $("replaceNames").checked,
     keywordCase: $("keywordCase").value,
     tabWidth: $("tabWidth").value,
+    split,
     word: $("word").value,
     rules: RULES.filter((rule) => $(`rule-${rule}`).checked),
   };
@@ -163,6 +202,7 @@ async function restore() {
   if (state) {
     for (const id of ["sql", "names", "keywordCase", "tabWidth"]) $(id).value = state[id] ?? "";
     $("replaceNames").checked = state.replaceNames ?? true;
+    setSplit(state.split ?? 50);
     $("word").value = state.word ?? "";
     if (state.rules) for (const rule of RULES) $(`rule-${rule}`).checked = state.rules.includes(rule);
     $("word").disabled = !$("rule-word").checked;
@@ -228,6 +268,7 @@ $("copy").addEventListener("click", async () => {
   setTimeout(() => ($("copy").textContent = "Copy"), 1500);
 });
 
+setupSplitter();
 restore()
   .then(run)
   .catch(async (error) => {

@@ -44,7 +44,11 @@ main {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template: "input input output" 2fr "names rules output" 1fr / 1fr 1fr 2fr;
+  --split: 50%; /* width of the left side, set by dragging the splitter */
+  grid-template:
+    "input input output" 2fr
+    "names rules output" 1fr
+    / calc(var(--split) / 2) calc(var(--split) / 2) minmax(0, 1fr);
 }
 
 section, form { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -53,10 +57,25 @@ section, form { display: flex; flex-direction: column; min-width: 0; min-height:
 .rules { grid-area: rules; border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
 .output { grid-area: output; border-left: 1px solid var(--line); }
 
+#splitter {
+  grid-area: output;
+  z-index: 1;
+  width: 9px;
+  margin-left: -4px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+#splitter:hover, #splitter:focus-visible, #splitter.dragging {
+  outline: none;
+  background: linear-gradient(var(--accent), var(--accent)) center / 3px 100% no-repeat;
+}
+
 .bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 4px 12px;
   min-height: 38px;
   padding: 4px 16px;
   background: var(--panel);
@@ -135,6 +154,7 @@ button:hover { border-color: var(--accent); }
 @media (max-width: 760px) {
   body { height: auto; }
   main { display: block; }
+  #splitter { display: none; }
   section textarea { min-height: 40vh; }
   .names textarea { min-height: 20vh; }
   .rules { border-left: 0; }
