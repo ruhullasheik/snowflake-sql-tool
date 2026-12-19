@@ -34,7 +34,7 @@ header {
 }
 
 .icons { display: flex; gap: 4px; margin-left: auto; }
-.icons > * { position: relative; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 4px; color: var(--text); background: none; }
+.icons > :not([hidden]) { position: relative; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 4px; color: var(--text); background: none; }
 .icons .dot {
   position: absolute;
   top: 4px;

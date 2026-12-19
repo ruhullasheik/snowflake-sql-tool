@@ -321,8 +321,26 @@ function setupMessage() {
   });
 }
 
+function setupFullscreen() {
+  const button = $("fullscreen");
+  const label = () => {
+    const isFull = document.fullscreenElement !== null;
+    button.title = isFull ? "Exit full screen" : "Full screen";
+    button.setAttribute("aria-label", button.title);
+    button.querySelector(".enter").toggleAttribute("hidden", isFull);
+    button.querySelector(".exit").toggleAttribute("hidden", !isFull);
+  };
+  button.hidden = !document.fullscreenEnabled; // Not available on iPhones, for example.
+  button.addEventListener("click", () =>
+    document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(),
+  );
+  document.addEventListener("fullscreenchange", label);
+  label();
+}
+
 setupTheme();
 setupMessage();
+setupFullscreen();
 setupSplitter();
 restore()
   .then(run)
