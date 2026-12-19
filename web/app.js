@@ -7,6 +7,8 @@ const STORAGE_KEY = "sql4mat";
 const MESSAGE_KEY = "sql4mat-message";
 const THEME_KEY = "sql4mat-theme"; // also read in index.html
 
+const FOLDABLE = ["names", "rules"]; // panels that can be folded, by class name
+
 const mode = () => document.querySelector("input[name=mode]:checked").value;
 
 /** Read the Replace-Names box as {text to replace: new text}. */
@@ -112,6 +114,7 @@ async function validate() {
     resultBox("syntax").textContent = isReady() ? "Checking\u2026" : "Getting the syntax checker ready\u2026";
   }
   const passed = await Promise.all(rules.map((rule) => checkRule(rule, sql, isStale)));
+  if (!isStale() && !passed.every(Boolean)) setFolded("rules", false); // Show what failed.
   save();
   if (!isStale()) $("verdict").textContent = `${passed.filter(Boolean).length} of ${rules.length} passed`;
 }
@@ -200,6 +203,23 @@ function setupSplitter() {
   });
 }
 
+/** Fold a panel down to its title, or open it again. */
+function setFolded(panel, folded) {
+  const section = document.querySelector(`.${panel}`);
+  section.classList.toggle("folded", folded);
+  section.querySelector(".fold").setAttribute("aria-expanded", !folded);
+}
+const isFolded = (panel) => document.querySelector(`.${panel}`).classList.contains("folded");
+
+function setupFolding() {
+  for (const panel of FOLDABLE) {
+    document.querySelector(`.${panel} .fold`).addEventListener("click", () => {
+      setFolded(panel, !isFolded(panel));
+      save();
+    });
+  }
+}
+
 function save() {
   const state = {
     sql: $("sql").value,
@@ -209,6 +229,7 @@ function save() {
     keywordCase: $("keywordCase").value,
     tabWidth: $("tabWidth").value,
     split,
+    folded: FOLDABLE.filter(isFolded),
     word: $("word").value,
     rules: RULES.filter((rule) => $(`rule-${rule}`).checked),
     usesSyntaxCheck: isStarted(),
@@ -231,6 +252,7 @@ async function restore() {
     for (const id of ["sql", "names", "keywordCase", "tabWidth"]) $(id).value = state[id] ?? "";
     $("replaceNames").checked = state.replaceNames ?? true;
     setSplit(state.split ?? 50);
+    for (const panel of FOLDABLE) setFolded(panel, state.folded?.includes(panel) ?? false);
     $("word").value = state.word ?? "";
     if (state.rules) for (const rule of RULES) $(`rule-${rule}`).checked = state.rules.includes(rule);
     $("word").disabled = !$("rule-word").checked;
@@ -378,4 +400,5 @@ setupTheme();
 setupMessage();
 setupFullscreen();
 setupSplitter();
+setupFolding();
 restore().finally(run);

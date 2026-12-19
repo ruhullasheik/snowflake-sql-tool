@@ -72,15 +72,15 @@
   </section>
 
   <section class="names">
-    <div class="bar"><label for="names">Replace-Names (JSON)</label></div>
-    <textarea id="names" spellcheck="false" placeholder='{"STATIC_DB.SCHEMA_DB": "PROD.SALES", "{start_date}": "1990-01-01"}'></textarea>
+    <div class="bar"><button type="button" class="fold" aria-expanded="true" aria-controls="names">Replace-Names (JSON)</button></div>
+    <textarea id="names" aria-label="Replace-Names (JSON)" spellcheck="false" placeholder='{"STATIC_DB.SCHEMA_DB": "PROD.SALES", "{start_date}": "1990-01-01"}'></textarea>
   </section>
 
   <form class="rules" id="rules">
     <div class="bar">
-      <strong>Validation Rules</strong><span id="verdict" class="stats" role="status"></span>
+      <button type="button" class="fold" aria-expanded="true" aria-controls="rule-list">Validation Rules</button><span id="verdict" class="stats" role="status"></span>
     </div>
-    <ul>
+    <ul id="rule-list">
       <li><label><input type="checkbox" id="rule-syntax" checked> No syntax errors</label><div></div></li>
       <li>
         <label><input type="checkbox" id="rule-word"> Has the word</label>

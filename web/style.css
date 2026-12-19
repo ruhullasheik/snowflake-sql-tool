@@ -119,10 +119,27 @@ main {
     / calc(var(--split) / 2) calc(var(--split) / 2) minmax(0, 1fr);
 }
 
+/* With one of the two lower panels folded, they stack so the open one gets the full width. */
+main:has(.names.folded) {
+  grid-template-areas: "input input output" "names names output" "rules rules output";
+  grid-template-rows: 2fr auto 1fr;
+}
+main:has(.rules.folded) {
+  grid-template-areas: "input input output" "names names output" "rules rules output";
+  grid-template-rows: 2fr 1fr auto;
+}
+main:has(.names.folded):has(.rules.folded) {
+  grid-template-areas: "input input output" "names rules output";
+  grid-template-rows: 1fr auto;
+}
+.folded > :not(.bar) { display: none; }
+.folded .bar { border-bottom: 0; }
+
 section, form { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .input { grid-area: input; }
 .names { grid-area: names; border-top: 1px solid var(--line); }
 .rules { grid-area: rules; border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+main:has(.names.folded) .rules:not(.folded), main:has(.names:not(.folded)) .rules.folded { border-left: 0; }
 .output { grid-area: output; border-left: 1px solid var(--line); }
 
 #splitter {
@@ -149,7 +166,7 @@ section, form { display: flex; flex-direction: column; min-width: 0; min-height:
   background: var(--panel);
   border-bottom: 1px solid var(--line);
 }
-.bar label, .bar strong { font-size: 13px; font-weight: 650; }
+.bar label, .bar > .fold { font-size: 13px; font-weight: 650; }
 .input .bar { box-shadow: inset 3px 0 0 var(--accent); }
 .output .bar { box-shadow: inset 3px 0 0 var(--result); }
 .bar > button, .menu summary {
@@ -162,6 +179,9 @@ section, form { display: flex; flex-direction: column; min-width: 0; min-height:
   cursor: pointer;
 }
 .bar > button:hover, .menu summary:hover, .menu[open] summary { background: var(--accent-soft); color: var(--accent); }
+.bar > .fold { margin-left: -8px; color: var(--text); }
+.fold::before { content: "\25be"; display: inline-block; width: 16px; text-align: left; color: var(--muted); }
+.fold[aria-expanded="false"]::before { transform: rotate(-90deg); transform-origin: 5px 55%; }
 .stats { flex: 1 1 auto; margin-left: 6px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 textarea {
