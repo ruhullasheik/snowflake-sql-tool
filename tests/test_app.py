@@ -37,9 +37,16 @@ def test_default_names(tmp_path, monkeypatch, content, status, body):
 
 
 def test_validate_checks_the_replaced_query():
-    body = {"sql": "select 1\nfrom t where [x]"}
-    assert client.post("/api/validate", json=body | {"names": {"[x]": ""}}).json()["errors"][0]["line"] == 2
-    assert client.post("/api/validate", json=body | {"names": {"[x]": "a = 1"}}).json()["errors"] == []
+    body = {"sql": "select 1\nfrom t where [x]", "rules": ["syntax", "word"], "word": "a"}
+    result = client.post("/api/validate", json=body | {"names": {"[x]": ""}}).json()
+    assert result["syntax"]["errors"][0]["line"] == 2
+    assert len(result["word"]["errors"]) == 1
+    result = client.post("/api/validate", json=body | {"names": {"[x]": "a = 1"}}).json()
+    assert all(rule == {"errors": [], "unchecked": []} for rule in result.values())
+
+
+def test_unknown_rules_are_rejected():
+    assert client.post("/api/validate", json={"sql": "select 1", "rules": ["other"]}).status_code == 422
 
 
 def test_index_and_vendored_formatter_are_served():

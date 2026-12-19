@@ -36,16 +36,59 @@ function goToLine(line) {
   box.setSelectionRange(start, start + (lines[line - 1] ?? "").length);
 }
 
-function showCheck({ errors, unchecked }) {
-  const items = errors.map(({ line, message }) => {
-    const button = document.createElement("button");
+const RULES = ["syntax", "word", "order_by", "no_semicolon"];
+let latestCheck = 0;
+
+/** Results describe one query, so they go as soon as it or the rules change. */
+function clearResults() {
+  latestCheck++;
+  $("verdict").textContent = "";
+  document.querySelectorAll("#rules li div").forEach((el) => el.replaceChildren());
+}
+
+function showResult(rule, { errors, unchecked }) {
+  const line = (tag, className, text) => {
+    const el = document.createElement(tag);
+    el.className = className;
+    el.textContent = text;
+    return el;
+  };
+  const items = errors.map((error) => {
+    if (error.line === null) return line("p", "failed", `\u2717 ${error.message}`);
+    const button = line("button", "failed", `\u2717 Line ${error.line}: ${error.message}`);
     button.type = "button";
-    button.textContent = `Line ${line}: ${message}`;
-    button.addEventListener("click", () => goToLine(line));
+    button.addEventListener("click", () => goToLine(error.line));
     return button;
   });
-  if (unchecked.length) items.push(`Not checked: ${unchecked.join(", ")}`);
-  $("check").replaceChildren(...(items.length ? items : ["No syntax errors found"]));
+  if (unchecked.length) items.push(line("p", "", `Cannot check: ${unchecked.join(", ")}`));
+  if (!items.length) items.push(line("p", "passed", "\u2713 Passed"));
+  $(`rule-${rule}`).closest("li").querySelector("div").replaceChildren(...items);
+}
+
+async function validate() {
+  clearResults();
+  const thisCheck = latestCheck;
+  const sql = $("sql").value;
+  const rules = RULES.filter((rule) => $(`rule-${rule}`).checked);
+  let verdict;
+  if (!sql.trim()) {
+    verdict = "No query to validate";
+  } else if (!rules.length) {
+    verdict = "All rules are off";
+  } else {
+    try {
+      const names = $("replaceNames").checked ? parseNames() : {};
+      const results = await api("validate", { sql, names, rules, word: $("word").value });
+      if (thisCheck !== latestCheck) return;
+      rules.forEach((rule) => showResult(rule, results[rule]));
+      const passed = rules.filter((rule) => !results[rule].errors.length && !results[rule].unchecked.length);
+      verdict = `${passed.length} of ${rules.length} passed`;
+    } catch (error) {
+      if (thisCheck !== latestCheck) return;
+      verdict = error.message;
+    }
+  }
+  $("verdict").textContent = verdict;
 }
 
 let latestRun = 0;
@@ -84,15 +127,6 @@ async function run() {
   $("message").textContent = messages.join(" | ");
   $("info").textContent = info;
 
-  if (sql.trim()) {
-    const check = await api("validate", { sql, names }).catch(() => null);
-    if (isStale()) return;
-    if (check) showCheck(check);
-    else $("check").textContent = "Could not check the query";
-  } else {
-    $("check").replaceChildren();
-  }
-
   const { counts, encoding } = await api("tokens", { texts: [sql, result] }).catch(() => ({}));
   if (isStale()) return;
   $("inputStats").textContent = sql ? stats(sql, counts?.[0]) : "";
@@ -109,6 +143,8 @@ function save() {
     replaceNames: $("replaceNames").checked,
     keywordCase: $("keywordCase").value,
     tabWidth: $("tabWidth").value,
+    word: $("word").value,
+    rules: RULES.filter((rule) => $(`rule-${rule}`).checked),
   };
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -127,6 +163,9 @@ async function restore() {
   if (state) {
     for (const id of ["sql", "names", "keywordCase", "tabWidth"]) $(id).value = state[id] ?? "";
     $("replaceNames").checked = state.replaceNames ?? true;
+    $("word").value = state.word ?? "";
+    if (state.rules) for (const rule of RULES) $(`rule-${rule}`).checked = state.rules.includes(rule);
+    $("word").disabled = !$("rule-word").checked;
     document.querySelector(`input[name=mode][value=${state.mode}]`).checked = true;
   }
   if (!$("names").value.trim()) {
@@ -153,17 +192,30 @@ setupLoadMenu(({ sql, names = {} }) => {
   $("sql").setSelectionRange(0, 0);
   $("sql").scrollTop = 0;
   addNames(names);
+  clearResults();
   run();
 });
 
 let timer;
 for (const id of ["sql", "names"]) {
   $(id).addEventListener("input", () => {
+    clearResults();
     clearTimeout(timer);
     timer = setTimeout(run, 200);
   });
 }
 document.querySelector("header").addEventListener("change", run);
+$("replaceNames").addEventListener("change", clearResults);
+
+$("rules").addEventListener("input", () => {
+  $("word").disabled = !$("rule-word").checked;
+  clearResults();
+  save();
+});
+$("rules").addEventListener("submit", (event) => {
+  event.preventDefault();
+  validate();
+});
 
 $("copy").addEventListener("click", async () => {
   try {

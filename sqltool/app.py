@@ -2,7 +2,7 @@ import json
 import logging
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import tiktoken
 from fastapi import FastAPI, HTTPException
@@ -58,22 +58,24 @@ def transform(request: TransformRequest) -> TransformResponse:
 class ValidateRequest(BaseModel):
     sql: str
     names: dict[str, str] = {}
+    rules: list[Literal["syntax", "word", "order_by", "no_semicolon"]]
+    word: str = ""  # for the "word" rule
 
 
 class SqlError(BaseModel):
-    line: int
+    line: int | None  # None when the error is not at one place
     message: str
 
 
-class ValidateResponse(BaseModel):
+class RuleResult(BaseModel):
     errors: list[SqlError]
-    unchecked: list[str]
+    unchecked: list[str]  # kinds of statement the rule cannot check
 
 
 @app.post("/api/validate")
-def check(request: ValidateRequest) -> ValidateResponse:
+def check(request: ValidateRequest) -> dict[str, RuleResult]:
     sql, _ = replace_text(request.sql, request.names)
-    return ValidateResponse(**validate(sql))
+    return validate(sql, request.rules, request.word)
 
 
 @app.post("/api/tokens")

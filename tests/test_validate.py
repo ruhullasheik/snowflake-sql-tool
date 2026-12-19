@@ -1,6 +1,6 @@
 import pytest
 
-from sqltool.validate import validate
+from sqltool.validate import check_no_semicolon, check_order_by, check_syntax, check_word, validate
 
 
 @pytest.mark.parametrize(
@@ -21,7 +21,7 @@ from sqltool.validate import validate
     ],
 )
 def test_errors(sql, line, message):
-    errors = validate(sql)["errors"]
+    errors = check_syntax(sql)["errors"]
     assert errors[0]["line"] == line
     assert message in errors[0]["message"]
 
@@ -39,8 +39,63 @@ def test_errors(sql, line, message):
     ],
 )
 def test_valid(sql):
-    assert validate(sql) == {"errors": [], "unchecked": []}
+    assert check_syntax(sql) == {"errors": [], "unchecked": []}
 
 
 def test_reports_what_it_cannot_check():
-    assert validate("begin let x := 1; return x; end") == {"errors": [], "unchecked": ["BEGIN"]}
+    assert check_syntax("begin let x := 1; return x; end") == {"errors": [], "unchecked": ["BEGIN"]}
+
+
+@pytest.mark.parametrize(
+    ("sql", "word", "passes"),
+    [
+        ("select a from t qualify x", "QUALIFY", True),
+        ("select a from t group\n  by a", "group by", True),
+        ("select * from a.b.ORDERS", "orders", True),
+        ("select a -- team: sales", "team: sales", True),
+        ("select reorders from t", "orders", False),
+        ("select a from t", "limit", False),
+        ("select a from t", " ", False),
+        ("select a+b", "a.b", False),
+    ],
+)
+def test_word(sql, word, passes):
+    assert (check_word(sql, word) == []) is passes
+
+
+@pytest.mark.parametrize(
+    ("sql", "line"),
+    [
+        ("select a from t order by a", None),
+        ("select a from t ORDER\nBY a desc limit 10; -- done", None),
+        ("with x as (select 1) select * from x order by (a), f(b)", None),
+        ("select 1; select 2 order by 1", None),
+        ("select f(a from t order by a", None),
+        ("with x as (select f(a from t) select * from x order by a;", None),
+        ("", 1),
+        ("select a\nfrom t", 2),
+        ("select a, row_number() over (order by a)\nfrom t", 2),
+        ("select * from (select a from t order by a)", 1),
+        ("select a from t order by a;\nselect b from t", 2),
+        ("select a from t order by a;\nshow tables", 2),
+        ("select a from t -- order by a", 1),
+        ("select a from t where b = 'order by'", 1),
+    ],
+)
+def test_order_by(sql, line):
+    assert [error["line"] for error in check_order_by(sql)] == ([line] if line else [])
+
+
+@pytest.mark.parametrize(
+    ("sql", "line"),
+    [("select 1", None), ("select 1; select 2", None), ("select ';'", None), ("select 1 -- ;", None), ("", None),
+     ("select 1;", 1), ("select 1\n; -- done\n", 2)],
+)
+def test_no_semicolon(sql, line):
+    assert [error["line"] for error in check_no_semicolon(sql)] == ([line] if line else [])
+
+
+def test_only_the_given_rules_are_checked():
+    assert validate("select 1;", []) == {}
+    results = validate("select 1;", ["syntax", "no_semicolon"])
+    assert {rule: len(result["errors"]) for rule, result in results.items()} == {"syntax": 0, "no_semicolon": 1}

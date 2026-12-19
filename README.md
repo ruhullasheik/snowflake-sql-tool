@@ -45,12 +45,24 @@ This is a plain text replacement, so any placeholder style works:
 Copy `names.example.json` to `names.json` to fill the box by default (that file
 is ignored by Git).
 
-## Syntax check
+## Validating
 
-Queries are parsed offline with [SQLGlot](https://github.com/tobymao/sqlglot), so
-the check finds mistakes such as unclosed brackets, stray commas and incomplete
-clauses. It does not connect to Snowflake, so it cannot find wrong table, column
-or function names, and Snowflake may still reject a query that passes.
+Validate checks the query, after names are replaced, against the rules that are
+ticked:
+
+| Rule | Passes when |
+| --- | --- |
+| No syntax errors | The query can be parsed |
+| Has the word | The word or phrase is anywhere in the query, in any letter case |
+| Ends with ORDER BY | The outer query finishes with `ORDER BY`. A `LIMIT` may follow |
+| No semicolon at the end | The last thing in the query, apart from comments, is not `;` |
+
+Click an error to go to its line. The ticked rules are remembered.
+
+Syntax is checked offline with [SQLGlot](https://github.com/tobymao/sqlglot), so
+it finds mistakes such as unclosed brackets, stray commas and incomplete clauses.
+It does not connect to Snowflake, so it cannot find wrong table, column or
+function names, and Snowflake may still reject a query that passes.
 
 ## Token counts
 

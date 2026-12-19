@@ -4,7 +4,7 @@ import pytest
 
 from sqltool.app import samples
 from sqltool.sqltext import minify, replace_text
-from sqltool.validate import validate
+from sqltool.validate import check_syntax
 
 SAMPLES = samples()
 
@@ -20,7 +20,7 @@ def test_sample_is_valid_and_fully_replaced(sample):
     # "{2,}" and a closing "$" are fine: they are in regular expressions.
     assert not re.search(r"\{[{a-z]|[&$]\w|<%|STATIC_DB|REFERENCE_DB", replaced)
     for sql in (sample.sql, replaced, minify(replaced)):
-        assert validate(sql) == {"errors": [], "unchecked": []}
+        assert check_syntax(sql) == {"errors": [], "unchecked": []}
 
 
 def test_samples_cover_every_placeholder_style():

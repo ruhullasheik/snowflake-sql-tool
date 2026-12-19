@@ -7,6 +7,7 @@
   --muted: light-dark(#5b646d, #9aa3ac);
   --accent: light-dark(#0b6e99, #5cb8de);
   --error: light-dark(#a8321f, #f0917f);
+  --passed: light-dark(#1d7436, #7fd196);
 }
 
 * { box-sizing: border-box; }
@@ -43,12 +44,13 @@ main {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template: "input output" 2fr "names output" 1fr / 1fr 1fr;
+  grid-template: "input input output" 2fr "names rules output" 1fr / 1fr 1fr 2fr;
 }
 
-section { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+section, form { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .input { grid-area: input; }
 .names { grid-area: names; border-top: 1px solid var(--line); }
+.rules { grid-area: rules; border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
 .output { grid-area: output; border-left: 1px solid var(--line); }
 
 .bar {
@@ -79,7 +81,7 @@ textarea {
 textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 textarea::placeholder { color: var(--muted); }
 
-button, select {
+button, select, input[type="text"] {
   padding: 3px 10px;
   border: 1px solid var(--line);
   border-radius: 4px;
@@ -115,11 +117,17 @@ button:hover { border-color: var(--accent); }
 
 #message { margin: 0; padding: 8px 16px; border-top: 1px solid var(--line); color: var(--error); overflow-wrap: anywhere; }
 #info { margin: 0; padding: 8px 16px; border-top: 1px solid var(--line); color: var(--muted); overflow-wrap: anywhere; }
-#message:empty, #info:empty, #check:empty { display: none; }
+#message:empty, #info:empty { display: none; }
 
-#check { max-height: 30%; overflow: auto; padding: 8px 16px; border-top: 1px solid var(--line); color: var(--muted); }
-#check button { display: block; padding: 2px 0; border: 0; background: none; color: var(--error); text-align: left; }
-#check button:hover { text-decoration: underline; }
+.rules ul { flex: 1; margin: 0; padding: 8px 16px; overflow: auto; list-style: none; }
+.rules li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; padding: 3px 0; }
+.rules li div:empty { display: none; }
+.rules li p, .rules li button { display: block; margin: 0; padding: 1px 0; border: 0; background: none; color: var(--muted); text-align: left; }
+.rules li button:hover { text-decoration: underline; }
+.rules li .passed { color: var(--passed); }
+.rules li .failed { color: var(--error); }
+.rules input[type="text"] { width: 130px; }
+.rules input[type="text"]:disabled { opacity: 0.5; }
 
 .sr { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 [hidden] { display: none; }
@@ -129,5 +137,6 @@ button:hover { border-color: var(--accent); }
   main { display: block; }
   section textarea { min-height: 40vh; }
   .names textarea { min-height: 20vh; }
+  .rules { border-left: 0; }
   .output { border-left: 0; border-top: 1px solid var(--line); }
 }

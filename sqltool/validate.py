@@ -1,7 +1,11 @@
-"""Offline syntax check. It cannot know whether tables or columns exist."""
+"""Offline checks on a query, one function per rule.
+
+The syntax check cannot know whether tables or columns exist.
+"""
 
 import logging
 import re
+from collections.abc import Iterable, Iterator
 
 import sqlglot
 from sqlglot import exp
@@ -97,7 +101,7 @@ def _describe(error: dict) -> str:
     return f"{description.split(' but got <Token')[0]} near '{near}'"
 
 
-def validate(sql: str) -> dict:
+def check_syntax(sql: str) -> dict:
     """Return {"errors": [{"line", "message"}], "unchecked": [statement type]}."""
     text = _fill_variables(sql)
     errors = _check_tokens(text)
@@ -128,3 +132,71 @@ def validate(sql: str) -> dict:
             line = name.meta.get("line", 1) if name else 1
             errors.append({"line": line, "message": f"Not a SQL statement: '{statement.sql()[:60]}'"})
     return {"errors": errors, "unchecked": unchecked}
+
+
+def check_word(sql: str, word: str) -> list[dict]:
+    """The word, or phrase, must appear somewhere in the query, in any letter case."""
+    if not word.strip():
+        return [{"line": None, "message": "Enter the word to look for"}]
+    phrase = r"\s+".join(map(re.escape, word.split()))
+    if re.search(rf"(?<!\w){phrase}(?!\w)", sql, re.IGNORECASE):
+        return []
+    return [{"line": None, "message": f"'{word.strip()}' is not in the query"}]
+
+
+def _code(sql: str) -> Iterator[tuple[Token, int]]:
+    """Every token with its line, leaving out spaces and comments."""
+    line = 1
+    for token in lex(sql):
+        if token.kind not in ("space", "comment"):
+            yield token, line
+        line += token.text.count("\n")
+
+
+def check_order_by(sql: str) -> list[dict]:
+    """The last statement must finish with its own ORDER BY, optionally with a LIMIT.
+
+    An ORDER BY in brackets belongs to a subquery or function, so it does not count.
+    Reading backwards means a bracket left open earlier in the query has no effect.
+    """
+    tokens = list(_code(sql))
+    last_line = tokens[-1][1] if tokens else 1
+    while tokens and tokens[-1][0].text == ";":
+        tokens.pop()
+
+    depth = 0
+    following = ""
+    for token, _ in reversed(tokens):
+        word = token.text.upper()
+        if token.kind == "other" and word in _CLOSE:
+            depth += 1
+        elif token.kind == "other" and word in _OPEN:
+            depth -= 1
+        elif depth == 0 and word == "ORDER" and following == "BY":
+            return []
+        elif depth == 0 and word in (";", "SELECT"):
+            break
+        if depth < 0:
+            break
+        following = word
+    return [{"line": last_line, "message": "The query does not end with ORDER BY"}]
+
+
+def check_no_semicolon(sql: str) -> list[dict]:
+    last, line = None, 1
+    for last, line in _code(sql):
+        pass
+    if last and last.text == ";":
+        return [{"line": line, "message": "The query ends with a semicolon"}]
+    return []
+
+
+def validate(sql: str, rules: Iterable[str], word: str = "") -> dict[str, dict]:
+    """Check the given rules and return {rule: {"errors": [...], "unchecked": [...]}}."""
+    checks = {
+        "syntax": lambda: check_syntax(sql),
+        "word": lambda: {"errors": check_word(sql, word), "unchecked": []},
+        "order_by": lambda: {"errors": check_order_by(sql), "unchecked": []},
+        "no_semicolon": lambda: {"errors": check_no_semicolon(sql), "unchecked": []},
+    }
+    return {rule: checks[rule]() for rule in rules}

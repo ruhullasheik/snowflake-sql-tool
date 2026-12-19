@@ -14,7 +14,7 @@
     <legend class="sr">Output</legend>
     <label><input type="radio" name="mode" value="format" checked><span>Format</span></label>
     <label><input type="radio" name="mode" value="minify"><span>Minify</span></label>
-    <label><input type="radio" name="mode" value="none"><span>Keep layout</span></label>
+    <label><input type="radio" name="mode" value="none"><span>No-Format</span></label>
   </fieldset>
   <label><input type="checkbox" id="replaceNames" checked> Replace names</label>
   <label class="format-only">Keywords
@@ -35,13 +35,29 @@
       <details class="menu" id="load"><summary>Load</summary><div></div></details>
     </div>
     <textarea id="sql" spellcheck="false" autofocus placeholder="Paste a Snowflake query"></textarea>
-    <div id="check" role="status"></div>
   </section>
 
   <section class="names">
     <div class="bar"><label for="names">Replace names (JSON)</label></div>
     <textarea id="names" spellcheck="false" placeholder='{"STATIC_DB.SCHEMA_DB": "PROD.SALES", "{start_date}": "1990-01-01"}'></textarea>
   </section>
+
+  <form class="rules" id="rules">
+    <div class="bar">
+      <strong>Rules</strong><span id="verdict" class="stats" role="status"></span>
+      <button>Validate</button>
+    </div>
+    <ul>
+      <li><label><input type="checkbox" id="rule-syntax" checked> No syntax errors</label><div></div></li>
+      <li>
+        <label><input type="checkbox" id="rule-word"> Has the word</label>
+        <input type="text" id="word" aria-label="Word the query must have" placeholder="word" disabled>
+        <div></div>
+      </li>
+      <li><label><input type="checkbox" id="rule-order_by" checked> Ends with ORDER BY</label><div></div></li>
+      <li><label><input type="checkbox" id="rule-no_semicolon" checked> No semicolon at the end</label><div></div></li>
+    </ul>
+  </form>
 
   <section class="output">
     <div class="bar">
