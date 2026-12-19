@@ -74,6 +74,8 @@ h1 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; f
 .modes label + label { border-left: 1px solid var(--line); }
 .modes input:checked + span { background: var(--accent); color: var(--bg); }
 .modes input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.modes button { padding: 4px 12px; border-width: 0 0 0 1px; border-radius: 0 3px 3px 0; background: none; }
+.modes button:hover { border-color: var(--line); color: var(--accent); }
 
 main {
   flex: 1;
