@@ -5,5 +5,9 @@
   "assets": {
     "directory": "./web",
     "not_found_handling": "404-page"
-  }
+  },
+  // The only address: no workers.dev ones. To publish your own copy, change the domain.
+  "routes": [{ "pattern": "sql4mat.dev", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
 }
