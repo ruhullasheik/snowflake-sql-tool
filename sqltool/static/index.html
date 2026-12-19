@@ -6,6 +6,14 @@
 <title>Snowflake SQL tool</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
+<script>
+  // Set the saved theme before the page is drawn, so it does not flash.
+  try {
+    document.documentElement.dataset.theme = localStorage.getItem("snowflake-sql-tool-theme") ?? "";
+  } catch {
+    // Storage is blocked; follow the system theme.
+  }
+</script>
 </head>
 <body>
 <header>
@@ -17,6 +25,7 @@
     <label><input type="radio" name="mode" value="none"><span>No-Format</span></label>
   </fieldset>
   <label><input type="checkbox" id="replaceNames" checked> Replace names</label>
+  <button form="rules">Validate</button>
   <label class="format-only">Keywords
     <select id="keywordCase">
       <option value="upper">UPPER</option>
@@ -27,6 +36,7 @@
   <label class="format-only">Indent
     <select id="tabWidth"><option>2</option><option selected>4</option></select>
   </label>
+  <button type="button" id="theme">Dark mode</button>
 </header>
 
 <main>
@@ -44,8 +54,7 @@
 
   <form class="rules" id="rules">
     <div class="bar">
-      <strong>Rules</strong><span id="verdict" class="stats" role="status"></span>
-      <button>Validate</button>
+      <strong>Validation Rules</strong><span id="verdict" class="stats" role="status"></span>
     </div>
     <ul>
       <li><label><input type="checkbox" id="rule-syntax" checked> No syntax errors</label><div></div></li>

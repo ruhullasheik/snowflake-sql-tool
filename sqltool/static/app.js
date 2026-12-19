@@ -1,4 +1,5 @@
 const STORAGE_KEY = "snowflake-sql-tool";
+const THEME_KEY = "snowflake-sql-tool-theme"; // also read in index.html
 
 const mode = () => document.querySelector("input[name=mode]:checked").value;
 
@@ -268,6 +269,26 @@ $("copy").addEventListener("click", async () => {
   setTimeout(() => ($("copy").textContent = "Copy"), 1500);
 });
 
+/** Follow the system theme until the user picks one. The button names the other theme. */
+function setupTheme() {
+  const root = document.documentElement;
+  const system = matchMedia("(prefers-color-scheme: dark)");
+  const isDark = () => (root.dataset.theme ? root.dataset.theme === "dark" : system.matches);
+  const label = () => ($("theme").textContent = isDark() ? "Light mode" : "Dark mode");
+  $("theme").addEventListener("click", () => {
+    root.dataset.theme = isDark() ? "light" : "dark";
+    label();
+    try {
+      localStorage.setItem(THEME_KEY, root.dataset.theme);
+    } catch {
+      // Storage is blocked; the theme lasts until the page is closed.
+    }
+  });
+  system.addEventListener("change", label);
+  label();
+}
+
+setupTheme();
 setupSplitter();
 restore()
   .then(run)

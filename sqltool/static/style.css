@@ -9,6 +9,8 @@
   --error: light-dark(#a8321f, #f0917f);
   --passed: light-dark(#1d7436, #7fd196);
 }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
 * { box-sizing: border-box; }
 
@@ -30,6 +32,8 @@ header {
   padding: 10px 16px;
   border-bottom: 1px solid var(--line);
 }
+
+#theme { margin-left: auto; }
 
 h1 { margin: 0; font-size: 15px; font-weight: 600; }
 
