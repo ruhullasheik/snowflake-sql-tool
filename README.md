@@ -32,7 +32,7 @@ To add a sample, put `NAME.sql` in `sql4mat/samples`, with an optional
 
 ## Replacing names
 
-Every key in the Replace names box is replaced with its value:
+Every key in the Replace-Names box is replaced with its value:
 
 ```json
 {
@@ -90,7 +90,7 @@ The page remembers the last query and replacements in the browser's local
 storage, so avoid putting secrets in them.
 
 If you host sql4mat for other people, their queries go to your server, so change
-the privacy message behind the message icon.
+the privacy message behind the envelope icon.
 
 ## Contributing
 

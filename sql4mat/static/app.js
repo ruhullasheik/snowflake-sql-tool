@@ -1,9 +1,10 @@
 const STORAGE_KEY = "sql4mat";
+const MESSAGE_KEY = "sql4mat-message";
 const THEME_KEY = "sql4mat-theme"; // also read in index.html
 
 const mode = () => document.querySelector("input[name=mode]:checked").value;
 
-/** Read the Replace names box as {text to replace: new text}. */
+/** Read the Replace-Names box as {text to replace: new text}. */
 function parseNames() {
   const text = $("names").value.trim();
   if (!text) return {};
@@ -11,14 +12,14 @@ function parseNames() {
   try {
     data = JSON.parse(text);
   } catch (error) {
-    throw new Error(`Replace names: not valid JSON. ${error.message}`);
+    throw new Error(`Replace-Names: not valid JSON. ${error.message}`);
   }
   if (data === null || typeof data !== "object" || Array.isArray(data)) {
-    throw new Error(`Replace names: must be a JSON object, such as ${$("names").placeholder}`);
+    throw new Error(`Replace-Names: must be a JSON object, such as ${$("names").placeholder}`);
   }
   for (const [key, value] of Object.entries(data)) {
     if (typeof value !== "string" && typeof value !== "number") {
-      throw new Error(`Replace names: the value for "${key}" must be text or a number`);
+      throw new Error(`Replace-Names: the value for "${key}" must be text or a number`);
     }
     data[key] = String(value);
   }
@@ -294,7 +295,34 @@ function setupTheme() {
   label();
 }
 
+/** Show a dot on the message icon until the message has been opened. */
+function setupMessage() {
+  const button = $("message-button");
+  const show = (unread) => {
+    button.title = unread ? "Unread message" : "Message";
+    button.setAttribute("aria-label", button.title);
+    button.querySelector(".dot").toggleAttribute("hidden", !unread);
+  };
+  let unread = true;
+  try {
+    unread = localStorage.getItem(MESSAGE_KEY) === null;
+  } catch {
+    // Storage is blocked; the dot comes back on every visit.
+  }
+  show(unread);
+  $("about").addEventListener("toggle", (event) => {
+    if (event.newState !== "open") return;
+    show(false);
+    try {
+      localStorage.setItem(MESSAGE_KEY, "read");
+    } catch {
+      // As above.
+    }
+  });
+}
+
 setupTheme();
+setupMessage();
 setupSplitter();
 restore()
   .then(run)

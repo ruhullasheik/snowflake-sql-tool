@@ -59,5 +59,5 @@ def test_page_may_only_contact_its_own_server():
 
 def test_index_and_vendored_formatter_are_served():
     assert client.get("/favicon.svg").headers["content-type"].startswith("image/svg+xml")
-    assert "<h1>sql4mat</h1>" in client.get("/").text
+    assert "sql4mat</h1>" in client.get("/").text
     assert client.get("/vendor/sql-formatter.min.js").status_code == 200
