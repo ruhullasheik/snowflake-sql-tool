@@ -1,0 +1,32 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency: release # One at a time, so that two merges never get the same number.
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Adds 1 to the last number of the latest release. After a release made by
+      # hand, such as v1.1.0, the next one continues from there.
+      - run: |
+          latest=$(gh release list --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName')
+          if [ -z "$latest" ]; then
+            next=v1.0.0
+          elif [[ "$latest" =~ ^(v[0-9]+\.[0-9]+\.)([0-9]+)$ ]]; then
+            next="${BASH_REMATCH[1]}$((BASH_REMATCH[2] + 1))"
+          else
+            echo "::error::The latest release, $latest, is not named like v1.0.0"
+            exit 1
+          fi
+          gh release create "$next" --target "$GITHUB_SHA" --title "$next" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
