@@ -27,6 +27,9 @@ Load opens a local `.sql` file or one of the samples: simple, medium or huge.
 The samples are invented and use several placeholder styles. Loading one adds
 the replacements it needs, without changing yours.
 
+Clear empties the query and result, and keeps your replacements. Press Ctrl+Z in the
+query box to bring the query back.
+
 To add a sample, put `NAME.sql` and `NAME.json`, which holds its replacements, in
 `web/samples`, then add the name to `SAMPLES` in `web/common.js`.
 

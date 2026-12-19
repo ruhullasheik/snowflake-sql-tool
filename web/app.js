@@ -288,6 +288,13 @@ $("rules").addEventListener("submit", (event) => {
   validate();
 });
 
+$("clear").addEventListener("click", () => {
+  $("sql").focus();
+  $("sql").select();
+  document.execCommand("delete"); // Unlike setting the value, Ctrl+Z can undo this.
+  run();
+});
+
 $("copy").addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText($("result").value);
