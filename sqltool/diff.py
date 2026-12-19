@@ -7,6 +7,9 @@ from itertools import groupby
 Segment = tuple[str, bool]  # text, whether it changed
 Line = list[Segment]
 
+# Above this, comparing word by word (as with minified queries) is too slow.
+_MAX_WORD_PAIRS = 4_000_000
+
 _WORDS = re.compile(r"\w+|\s+|.", re.DOTALL)
 
 
@@ -17,6 +20,8 @@ def _mark(words: list[str], changed: list[bool]) -> Line:
 
 def _diff_words(left: str, right: str) -> tuple[Line, Line]:
     a, b = _WORDS.findall(left), _WORDS.findall(right)
+    if len(a) * len(b) > _MAX_WORD_PAIRS:
+        return [(left, True)], [(right, True)]
     a_changed, b_changed = [True] * len(a), [True] * len(b)
     for i, j, size in SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks():
         a_changed[i : i + size] = [False] * size

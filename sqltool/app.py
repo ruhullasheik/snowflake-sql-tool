@@ -10,10 +10,12 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from sqltool.diff import Line, diff
-from sqltool.sqltext import minify, substitute
+from sqltool.sqltext import minify, replace_names, substitute
+from sqltool.validate import validate
 
 ROOT = Path(__file__).resolve().parent
 VARIABLES_FILE = ROOT.parent / "variables.json"
+NAMES_FILE = ROOT.parent / "names.json"
 ENCODING = "o200k_base"
 
 log = logging.getLogger("uvicorn.error")
@@ -22,6 +24,7 @@ app = FastAPI(title="Snowflake SQL tool")
 
 class TransformRequest(BaseModel):
     sql: str
+    names: dict[str, str] = {}  # replaced before variables
     variables: dict[str, Any] = {}
     substitute: bool = False
     minify: bool = False
@@ -29,7 +32,9 @@ class TransformRequest(BaseModel):
 
 class TransformResponse(BaseModel):
     sql: str
+    names_replaced: int
     missing: list[str]
+    sampled: list[str]
 
 
 class TokensRequest(BaseModel):
@@ -65,12 +70,33 @@ def compare(request: DiffRequest) -> list[Hunk]:
 
 @app.post("/api/transform")
 def transform(request: TransformRequest) -> TransformResponse:
-    sql, missing = request.sql, []
+    sql, names_replaced = replace_names(request.sql, request.names)
+    missing, sampled = [], []
     if request.substitute:
-        sql, missing = substitute(sql, request.variables)
+        sql, missing, sampled = substitute(sql, request.variables)
     if request.minify:
         sql = minify(sql)
-    return TransformResponse(sql=sql, missing=missing)
+    return TransformResponse(sql=sql, names_replaced=names_replaced, missing=missing, sampled=sampled)
+
+
+class ValidateRequest(BaseModel):
+    sql: str
+    variables: dict[str, Any] = {}
+
+
+class SqlError(BaseModel):
+    line: int
+    message: str
+
+
+class ValidateResponse(BaseModel):
+    errors: list[SqlError]
+    unchecked: list[str]
+
+
+@app.post("/api/validate")
+def check(request: ValidateRequest) -> ValidateResponse:
+    return ValidateResponse(**validate(request.sql, request.variables))
 
 
 @app.post("/api/tokens")
@@ -84,18 +110,22 @@ def tokens(request: TokensRequest) -> TokensResponse:
     return TokensResponse(encoding=ENCODING, counts=counts)
 
 
-@app.get("/api/variables")
-def configured_variables() -> dict[str, Any]:
-    """Variables from the optional variables.json in the project folder."""
-    if not VARIABLES_FILE.exists():
+def _read_config(path: Path) -> dict[str, Any]:
+    if not path.exists():
         return {}
     try:
-        data = json.loads(VARIABLES_FILE.read_text(encoding="utf-8"))
+        data = json.loads(path.read_text(encoding="utf-8"))
     except ValueError as error:
-        raise HTTPException(500, f"variables.json is not valid JSON: {error}") from error
+        raise HTTPException(500, f"{path.name} is not valid JSON: {error}") from error
     if not isinstance(data, dict):
-        raise HTTPException(500, "variables.json must contain a JSON object")
+        raise HTTPException(500, f"{path.name} must contain a JSON object")
     return data
+
+
+@app.get("/api/config")
+def config() -> dict[str, dict[str, Any]]:
+    """Defaults from the optional JSON files in the project folder."""
+    return {"variables": _read_config(VARIABLES_FILE), "names": _read_config(NAMES_FILE)}
 
 
 app.mount("/", StaticFiles(directory=ROOT / "static", html=True))

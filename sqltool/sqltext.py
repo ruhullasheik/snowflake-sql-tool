@@ -6,7 +6,7 @@ whitespace, a comment or a variable is passed through exactly as written.
 
 import re
 from collections.abc import Iterator
-from typing import Any
+from typing import Any, NamedTuple
 
 _NAME = r"[A-Za-z_]\w*"
 
@@ -18,7 +18,7 @@ _LEXER = re.compile(
         | '(?:[^'\\]|\\.|'')*(?:'|\Z)
         | "(?:[^"]|"")*(?:"|\Z))
     | (?P<block>\{{%.*?%\}})
-    | (?P<text_var>\{{\{{.*?\}}\}} | <%.*?%> | \$\{{\s*{_NAME}\s*\}} | (?<!&)&\{{\s*{_NAME}\s*\}} | (?<!&)&{_NAME})
+    | (?P<text_var>\{{\{{.*?\}}\}} | <%.*?%> | \$\{{\s*{_NAME}\s*\}} | (?<!&)&\{{\s*{_NAME}\s*\}} | (?<!&)&{_NAME} | \{{\s*{_NAME}\s*\}})
     | (?P<value_var>\${_NAME} | (?<![\w)\]"'}}:]):{_NAME})
     | (?P<space>\s+)
     | (?P<word>[\w$]+)
@@ -29,7 +29,7 @@ _LEXER = re.compile(
 
 # Variables that are replaced even inside quoted strings.
 _IN_STRING = re.compile(
-    rf"\{{\{{.*?\}}\}}|<%.*?%>|\$\{{\s*{_NAME}\s*\}}|(?<!&)&\{{\s*{_NAME}\s*\}}|(?<!&)&{_NAME}",
+    rf"\{{\{{.*?\}}\}}|<%.*?%>|\$\{{\s*{_NAME}\s*\}}|(?<!&)&\{{\s*{_NAME}\s*\}}|(?<!&)&{_NAME}|\{{\s*{_NAME}\s*\}}",
     re.DOTALL,
 )
 
@@ -37,18 +37,37 @@ _DBT_CALL = re.compile(r"""(?:var|env_var)\(\s*(['"])(.+?)\1\s*\)""")
 
 _MISSING = object()
 
+_DATE_VALUE = re.compile(r"\d{4}-\d\d-\d\d(?:[ T]\d\d:\d\d(?::\d\d(?:\.\d+)?)?)?")
+_DATE_NAME = re.compile(r"(?:^|_)(?:date|dt|timestamp|ts)(?:_|$)|(?<!up)date$", re.IGNORECASE)
+SAMPLE_DATE = "1990-01-01"
 
-def _lex(sql: str) -> Iterator[tuple[str, str]]:
+
+class Token(NamedTuple):
+    kind: str
+    text: str
+
+
+class Substitution(NamedTuple):
+    sql: str
+    missing: list[str]  # variables left in place
+    sampled: list[str]  # {date} variables filled with SAMPLE_DATE
+
+
+def lex(sql: str) -> Iterator[Token]:
     for match in _LEXER.finditer(sql):
-        yield match.lastgroup, match.group()
+        yield Token(match.lastgroup, match.group())
 
 
-def _variable_name(token: str) -> str:
+def variable_name(token: str) -> str:
     if token.startswith(("{{", "<%")):
         name = token[2:-2].strip("- \t\r\n")
         call = _DBT_CALL.fullmatch(name)
         return call.group(2) if call else name
     return token.lstrip("&$:").strip("{} \t\r\n")
+
+
+def _is_single_brace(token: str) -> bool:
+    return token[0] == "{" and token[1] != "{"
 
 
 def _get(mapping: Any, key: str) -> Any:
@@ -92,38 +111,107 @@ def _plain(value: Any) -> str:
     return value if isinstance(value, str) else _literal(value)
 
 
-def substitute(sql: str, variables: dict[str, Any]) -> tuple[str, list[str]]:
-    """Replace variables and return the SQL plus the variables left undefined.
+def substitute(sql: str, variables: dict[str, Any]) -> Substitution:
+    """Replace variables with their values.
 
     Template variables ({{x}}, <%x%>, ${x}, &x, &{x}) are pasted in as raw text.
     Value variables ($x, :x) become SQL literals, so strings gain quotes.
+    {x} is raw text too, except that dates gain quotes unless already inside some,
+    and a date variable without a value gets SAMPLE_DATE.
     """
     missing: dict[str, None] = {}
+    sampled: dict[str, None] = {}
+
+    def find(token: str) -> Any:
+        name = variable_name(token)
+        value = _lookup(variables, name)
+        if value is _MISSING and _is_single_brace(token) and _DATE_NAME.search(name):
+            sampled[token] = None
+            return SAMPLE_DATE
+        return value
 
     def in_string(match: re.Match[str]) -> str:
         token = match.group()
-        value = _lookup(variables, _variable_name(token))
+        value = find(token)
         if value is _MISSING:
             # "&" and "${" are often ordinary characters in a string.
-            if token.startswith(("{{", "<%")):
+            if token.startswith(("{", "<%")):
                 missing[token] = None
             return token
+        if _is_single_brace(token) and isinstance(value, str) and re.fullmatch(r"'.*'", value):
+            value = value[1:-1]
         return _plain(value)
 
     out = []
-    for kind, token in _lex(sql):
+    for kind, token in lex(sql):
         if kind == "string":
             token = _IN_STRING.sub(in_string, token)
         elif kind in ("text_var", "value_var"):
-            value = _lookup(variables, _variable_name(token))
+            value = find(token)
             if value is _MISSING:
                 missing[token] = None
             elif kind == "text_var" and isinstance(value, str):
-                token = value
+                is_bare_date = _is_single_brace(token) and _DATE_VALUE.fullmatch(value)
+                token = _literal(value) if is_bare_date else value
             else:
                 token = _literal(value)
         out.append(token)
-    return "".join(out), list(missing)
+    return Substitution("".join(out), list(missing), list(sampled))
+
+
+def _is_name(token: Token) -> bool:
+    if token.kind == "string":
+        return token.text.startswith('"')
+    return token.kind == "word" and not token.text[0].isdigit()
+
+
+def _name_key(part: str) -> str:
+    return part.strip().strip('"').upper()
+
+
+def replace_names(sql: str, names: dict[str, str]) -> tuple[str, int]:
+    """Replace database and schema names, such as {"DB.SCHEMA": "{db}.{schema}"}.
+
+    Returns the SQL and the number of replacements. Strings, comments and JSON
+    paths are left alone. A one-part name must have something after it, so
+    "SALES" changes SALES.ORDERS but not a column called sales.
+    """
+    targets = {tuple(map(_name_key, name.split("."))): new for name, new in names.items()}
+    longest = max(map(len, targets), default=0)
+    tokens = list(lex(sql))
+    out: list[str] = []
+    count = i = 0
+    while i < len(tokens):
+        if not _is_name(tokens[i]):
+            out.append(tokens[i].text)
+            i += 1
+            continue
+
+        start, end = i, i + 1
+        while end + 1 < len(tokens) and tokens[end].text == "." and _is_name(tokens[end + 1]):
+            end += 2
+        i = end
+        parts = [token.text for token in tokens[start:end:2]]
+        if start and tokens[start - 1].text == ":":  # JSON path, such as src:a.b
+            out.append(".".join(parts))
+            continue
+
+        keys = [_name_key(part) for part in parts]
+        more_follows = end < len(tokens) and tokens[end].text == "."  # such as DB.{table}
+        replaced, k = [], 0
+        while k < len(parts):
+            for size in range(min(longest, len(parts) - k), 0, -1):
+                new = targets.get(tuple(keys[k : k + size]))
+                if new is not None and (size > 1 or k + 1 < len(parts) or more_follows):
+                    replaced.append(new)
+                    count += 1
+                    k += size
+                    break
+            else:
+                replaced.append(parts[k])
+                k += 1
+        out.append(".".join(replaced))
+    return "".join(out), count
 
 
 _ALWAYS_TIGHT = set(",();")
@@ -158,7 +246,7 @@ def minify(sql: str) -> str:
     out: list[str] = []
     run = ""  # text since the last emitted space or bracket
     gap = False
-    for kind, token in _lex(sql):
+    for kind, token in lex(sql):
         if kind in ("space", "comment"):
             gap = True
             continue
