@@ -59,11 +59,11 @@ export function formatJson(text) {
 }
 
 /**
- * Colour the text of a box inside <div class="editor">. The box keeps working as usual,
- * with its own text made transparent over a coloured copy in the <pre> before it.
- * toLines gives the HTML of each line. Returns a function that turns the colours on or off.
+ * Draw the text of a box inside <div class="editor"> again, numbered and maybe coloured,
+ * in the <pre> before it. The box keeps working as usual, with its own text transparent.
+ * Returns a function that sets toLines, which gives the HTML of each line.
  */
-export function highlightBox(box, toLines) {
+export function highlightBox(box) {
   const layer = box.previousElementSibling;
   const textValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value");
   const follow = () => {
@@ -71,11 +71,11 @@ export function highlightBox(box, toLines) {
     layer.scrollLeft = box.scrollLeft;
   };
   let shown = [];
-  let on = false;
+  let toLines = null;
   // Each line has its own element, and only the lines that changed are replaced,
   // so the browser does not lay out a long query again on every key.
   const paint = () => {
-    if (!on) return; // Plain text costs nothing.
+    if (!toLines) return;
     const lines = toLines(box.value);
     let start = 0;
     while (start < lines.length && start < shown.length && lines[start] === shown[start]) start++;
@@ -98,6 +98,7 @@ export function highlightBox(box, toLines) {
     fragment.append(...fresh);
     layer.insertBefore(fragment, kept);
     shown = lines;
+    box.parentElement.style.setProperty("--digits", String(lines.length).length); // for the width of the numbers
     follow();
   };
   // Setting the value fires no event, so watch for it too.
@@ -112,12 +113,12 @@ export function highlightBox(box, toLines) {
   box.addEventListener("input", paint);
   box.addEventListener("scroll", follow);
   new ResizeObserver(follow).observe(box);
-  return (enabled) => {
-    on = enabled;
+  return (lines) => {
+    toLines = lines;
     shown = [];
     layer.replaceChildren();
     paint();
-    box.parentElement.classList.toggle("highlighted", on); // Only now is it safe to hide the box's own text.
+    box.parentElement.classList.add("highlighted"); // Only now is it safe to hide the box's own text.
   };
 }
 
