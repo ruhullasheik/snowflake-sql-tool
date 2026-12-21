@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { highlightLines, lex, minify, replaceText } from "../web/sqltext.js";
+import { highlightLines, lex, minify, plainLines, replaceText } from "../web/sqltext.js";
 
 const REPLACEMENTS = [
   ["from DB.SC.T, DB.SC.U", { "DB.SC": "PROD.S" }, "from PROD.S.T, PROD.S.U", 2],
@@ -67,3 +67,6 @@ test("highlight: a span on each line of a token over several lines", () =>
     "x",
     "",
   ]));
+
+test("plain lines: escaped, with no colours", () =>
+  assert.deepEqual(plainLines("select '<b>' & 1\n\nx"), ["select '&lt;b>' &amp; 1", "", "x"]));

@@ -211,6 +211,16 @@ textarea, .highlight {
 .editor > * { grid-area: 1 / 1; scrollbar-gutter: stable; }
 .highlight { overflow: hidden; pointer-events: none; }
 .editor.highlighted textarea { position: relative; background: transparent; color: transparent; caret-color: var(--text); }
+
+/* Line numbers, in a strip on the left. A line that wraps has its number by its first row. */
+.editor { --gutter: calc(max(2, var(--digits, 1)) * 1ch + 20px); }
+.editor.highlighted > * { padding-left: calc(var(--gutter) + 12px); }
+.highlight {
+  counter-reset: line;
+  background: linear-gradient(to right, var(--panel) var(--gutter), var(--line) 0 calc(var(--gutter) + 1px), var(--bg) 0);
+}
+.highlight > div { position: relative; counter-increment: line; }
+.highlight > div::before { content: counter(line); position: absolute; right: calc(100% + 20px); color: var(--muted); }
 .editor.highlighted textarea::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); color: transparent; }
 .t-keyword { color: var(--t-keyword); }
 .t-function { color: var(--t-function); }

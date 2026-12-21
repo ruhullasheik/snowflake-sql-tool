@@ -37,7 +37,8 @@ To add a sample, put `NAME.sql` and `NAME.json`, which holds its replacements, i
 ## Colours
 
 The query and result are coloured: keywords, functions, types, text, numbers, comments
-and placeholders. Untick Highlight for plain text. The choice is remembered.
+and placeholders, and each line is numbered. Untick Highlight for plain text. The choice
+is remembered.
 
 ## Replacing names
 

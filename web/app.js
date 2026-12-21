@@ -1,5 +1,5 @@
 import { $, formatJson, formatSql, highlightBox, setupLoadMenu, stats } from "./common.js";
-import { highlightLines, minify, replaceText } from "./sqltext.js";
+import { highlightLines, minify, plainLines, replaceText } from "./sqltext.js";
 import { isReady, isStarted, parse, prepare } from "./syntax.js";
 import { checkNoSemicolon, checkOrderBy, checkSyntax, checkWord } from "./validate.js";
 
@@ -478,8 +478,9 @@ function setupFullscreen() {
   label();
 }
 
-const highlighters = ["sql", "result"].map((id) => highlightBox($(id), highlightLines));
-const showHighlight = () => highlighters.forEach((setHighlight) => setHighlight($("highlight").checked));
+const highlighters = ["sql", "result"].map((id) => highlightBox($(id)));
+const showHighlight = () =>
+  highlighters.forEach((setLines) => setLines($("highlight").checked ? highlightLines : plainLines));
 $("highlight").addEventListener("change", () => {
   showHighlight();
   save();

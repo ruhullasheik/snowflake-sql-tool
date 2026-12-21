@@ -95,6 +95,9 @@ export function highlightLines(sql) {
   return lines;
 }
 
+/** Text as HTML, one string for each line, with no colours. */
+export const plainLines = (text) => text.split("\n").map(escapeHtml);
+
 export const escapeRegExp = (text) => text.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
 
 /**
