@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { highlightLines, lex, minify, plainLines, replaceText } from "../web/sqltext.js";
+import { highlightLines, lex, markLines, minify, plainLines, replaceText } from "../web/sqltext.js";
 
 const REPLACEMENTS = [
   ["from DB.SC.T, DB.SC.U", { "DB.SC": "PROD.S" }, "from PROD.S.T, PROD.S.U", 2],
@@ -70,3 +70,17 @@ test("highlight: a span on each line of a token over several lines", () =>
 
 test("plain lines: escaped, with no colours", () =>
   assert.deepEqual(plainLines("select '<b>' & 1\n\nx"), ["select '&lt;b>' &amp; 1", "", "x"]));
+
+const MARKED = [
+  ["select a\nfrom t", "SELECT", ['<mark data-i="0">select</mark> a', "from t"], 1],
+  ["a.b a.b", ".", ['a<mark data-i="0">.</mark>b a<mark data-i="1">.</mark>b'], 2],
+  ["x\ny", "x\ny", ['<mark data-i="0">x</mark>', '<mark data-i="0">y</mark>'], 1],
+  ["'<b>' & ä", "Ä", ["'&lt;b>' &amp; <mark data-i=\"0\">ä</mark>"], 1],
+  ["aaa", "aa", ['<mark data-i="0">aa</mark>a'], 1],
+  ["a\n", "b", ["a", ""], 0],
+  ["a", "", ["a"], 0],
+];
+for (const [text, query, lines, count] of MARKED) {
+  test(`mark ${JSON.stringify(query)} in: ${JSON.stringify(text)}`, () =>
+    assert.deepEqual(markLines(text, query), { lines, count }));
+}

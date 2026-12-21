@@ -1,4 +1,4 @@
-// Snowflake SQL text operations: splitting into tokens, colouring, replacing text and minifying.
+// Snowflake SQL text operations: splitting into tokens, colouring, finding, replacing text and minifying.
 //
 // Minifying works on a light lexer rather than a full parser, so everything that
 // is not whitespace or a comment is passed through exactly as written.
@@ -99,6 +99,31 @@ export function highlightLines(sql) {
 export const plainLines = (text) => text.split("\n").map(escapeHtml);
 
 export const escapeRegExp = (text) => text.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
+
+/**
+ * Text as HTML, one string for each line, with each match of query, in any letter
+ * case, in <mark data-i="N">. A match over several lines gets a mark on each.
+ */
+export function markLines(text, query) {
+  const lines = [""];
+  const add = (part, index) =>
+    part.split("\n").forEach((piece, n) => {
+      if (n) lines.push("");
+      if (!piece) return;
+      lines[lines.length - 1] += index === null ? escapeHtml(piece) : `<mark data-i="${index}">${escapeHtml(piece)}</mark>`;
+    });
+  let count = 0;
+  let end = 0;
+  if (query) {
+    for (const { 0: match, index } of text.matchAll(new RegExp(escapeRegExp(query), "giu"))) {
+      add(text.slice(end, index), null);
+      add(match, count++);
+      end = index + match.length;
+    }
+  }
+  add(text.slice(end), null);
+  return { lines, count };
+}
 
 /**
  * Replace every key with its value, exactly as written, anywhere in the SQL.

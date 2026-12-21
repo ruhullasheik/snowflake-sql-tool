@@ -40,6 +40,11 @@ The query and result are coloured: keywords, functions, types, text, numbers, co
 and placeholders, and each line is numbered. Untick Highlight for plain text. The choice
 is remembered.
 
+## Finding in the result
+
+Type in Find, above the result, to mark every match, in any letter case. Enter goes to the
+next one and Shift+Enter to the previous one. Ctrl+F in the result goes to Find.
+
 ## Replacing names
 
 Every key in the Replace-Names box is replaced with its value:

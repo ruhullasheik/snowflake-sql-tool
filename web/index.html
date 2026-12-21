@@ -97,9 +97,11 @@
   <section class="output">
     <div class="bar">
       <label for="result">Result</label><span id="outputStats" class="stats"></span>
+      <input type="search" id="find" placeholder="Find" aria-label="Find in the result" title="Enter: next. Shift+Enter: previous." autocomplete="off" spellcheck="false">
+      <span id="findCount" class="find-count" role="status"></span>
       <button type="button" id="copy">Copy</button>
     </div>
-    <div class="editor"><pre class="highlight" aria-hidden="true"></pre><textarea id="result" spellcheck="false" readonly></textarea></div>
+    <div class="editor"><pre class="marks" aria-hidden="true"></pre><pre class="highlight" aria-hidden="true"></pre><textarea id="result" spellcheck="false" readonly></textarea></div>
     <p id="info" role="status"></p>
     <p id="message" role="status"></p>
   </section>

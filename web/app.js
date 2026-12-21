@@ -1,5 +1,6 @@
 import { $, formatJson, formatSql, highlightBox, setupLoadMenu, stats } from "./common.js";
 import { highlightLines, minify, plainLines, replaceText } from "./sqltext.js";
+import { setupSearch } from "./search.js";
 import { isReady, isStarted, parse, prepare } from "./syntax.js";
 import { checkNoSemicolon, checkOrderBy, checkSyntax, checkWord } from "./validate.js";
 
@@ -168,6 +169,7 @@ async function run() {
   }
 
   $("result").value = result;
+  refreshSearch();
   $("message").textContent = messages.join(" | ");
   $("info").textContent = info;
 
@@ -479,6 +481,7 @@ function setupFullscreen() {
 }
 
 const highlighters = ["sql", "result"].map((id) => highlightBox($(id)));
+const refreshSearch = setupSearch($("result"), $("find"), $("findCount"));
 const showHighlight = () =>
   highlighters.forEach((setLines) => setLines($("highlight").checked ? highlightLines : plainLines));
 $("highlight").addEventListener("change", () => {
