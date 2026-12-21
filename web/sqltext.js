@@ -1,4 +1,4 @@
-// Snowflake SQL text operations: splitting into tokens, replacing text and minifying.
+// Snowflake SQL text operations: splitting into tokens, colouring, replacing text and minifying.
 //
 // Minifying works on a light lexer rather than a full parser, so everything that
 // is not whitespace or a comment is passed through exactly as written.
@@ -45,6 +45,54 @@ export function* lex(sql) {
   for (const { 0: text, groups } of sql.matchAll(LEXER)) {
     yield { kind: Object.keys(KINDS).find((kind) => groups[kind] !== undefined), text };
   }
+}
+
+const KEYWORDS = new Set(`
+  ALL ALTER AND ANY AS ASC AT BEFORE BEGIN BETWEEN BY CALL CASE CHANGES COMMIT CONNECT COPY CREATE
+  CROSS CURRENT DATABASE DECLARE DELETE DESC DISTINCT DROP ELSE END ESCAPE EXCEPT EXECUTE EXISTS
+  FALSE FETCH FILE FIRST FOLLOWING FOR FORMAT FROM FULL GET GRANT GROUP HAVING IF ILIKE IMMEDIATE IN
+  INNER INSERT INTERSECT INTERVAL INTO IS JOIN LANGUAGE LAST LATERAL LEFT LET LIKE LIMIT LIST
+  MATCHED MATCH_RECOGNIZE MATERIALIZED MERGE MINUS NATURAL NEXT NOT NULL NULLS OFFSET ON ONLY OR
+  ORDER OUTER OVER PARTITION PIVOT PRECEDING PRIOR PUT QUALIFY RANGE RECURSIVE REGEXP REMOVE
+  REPLACE RETURN RETURNS REVOKE RIGHT RLIKE ROLE ROLLBACK ROW ROWS SAMPLE SCHEMA SECURE SELECT SET
+  SOME STAGE START TABLE TABLESAMPLE TEMP TEMPORARY THEN TO TOP TRANSACTION TRANSIENT TRUE
+  TRUNCATE UNBOUNDED UNION UNPIVOT UPDATE USE USING VALUES VIEW WAREHOUSE WHEN WHERE WINDOW WITH
+`.split(/\s+/));
+const TYPES = new Set(`
+  ARRAY BIGINT BINARY BOOLEAN BYTEINT CHAR CHARACTER DATE DATETIME DECIMAL DOUBLE FLOAT FLOAT4
+  FLOAT8 GEOGRAPHY GEOMETRY INT INTEGER NUMBER NUMERIC OBJECT REAL SMALLINT STRING TEXT TIME
+  TIMESTAMP TIMESTAMP_LTZ TIMESTAMP_NTZ TIMESTAMP_TZ TINYINT VARBINARY VARCHAR VARIANT VECTOR
+`.split(/\s+/));
+
+/** The colour of a token, named as in style.css, or null for none. */
+function colourOf({ kind, text }, next) {
+  if (kind === "comment" || kind === "string") return kind;
+  if (kind === "text_var" || kind === "value_var" || kind === "block") return "var";
+  if (kind !== "word") return null;
+  const upper = text.toUpperCase();
+  if (KEYWORDS.has(upper)) return "keyword";
+  if (TYPES.has(upper)) return "type";
+  if (/^\d/.test(text)) return "number";
+  return next?.text === "(" ? "function" : null;
+}
+
+const escapeHtml = (text) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+
+/**
+ * SQL as HTML, one string for each line, with each token that has a colour in
+ * <span class="t-COLOUR">. A token over several lines gets a span on each.
+ */
+export function highlightLines(sql) {
+  const tokens = [...lex(sql)];
+  const lines = [""];
+  tokens.forEach((token, i) => {
+    const colour = colourOf(token, tokens[i + 1]);
+    token.text.split("\n").forEach((part, n) => {
+      if (n) lines.push("");
+      if (part) lines[lines.length - 1] += colour ? `<span class="t-${colour}">${escapeHtml(part)}</span>` : escapeHtml(part);
+    });
+  });
+  return lines;
 }
 
 export const escapeRegExp = (text) => text.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");

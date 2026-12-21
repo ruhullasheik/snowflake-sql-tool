@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { lex, minify, replaceText } from "../web/sqltext.js";
+import { highlightLines, lex, minify, replaceText } from "../web/sqltext.js";
 
 const REPLACEMENTS = [
   ["from DB.SC.T, DB.SC.U", { "DB.SC": "PROD.S" }, "from PROD.S.T, PROD.S.U", 2],
@@ -45,3 +45,25 @@ test("tokens together are the whole text, even when it is broken", () => {
     assert.equal([...lex(sql)].map(({ text }) => text).join(""), sql);
   }
 });
+
+const HIGHLIGHTED = [
+  ["select a from t", '<span class="t-keyword">select</span> a <span class="t-keyword">from</span> t'],
+  ["count(x), count (y)", '<span class="t-function">count</span>(x), count (y)'],
+  ["x::varchar(10)", 'x::<span class="t-type">varchar</span>(<span class="t-number">10</span>)'],
+  ["'a<b' -- c&d", '<span class="t-string">\'a&lt;b\'</span> <span class="t-comment">-- c&amp;d</span>'],
+  ["{{ a }} :b $c {% if %}", '<span class="t-var">{{ a }}</span> <span class="t-var">:b</span> <span class="t-var">$c</span> <span class="t-var">{% if %}</span>'],
+  ["<b>", "&lt;b>"],
+  ["", ""],
+];
+for (const [sql, expected] of HIGHLIGHTED) {
+  test(`highlight: ${sql}`, () => assert.deepEqual(highlightLines(sql), [expected]));
+}
+
+test("highlight: a span on each line of a token over several lines", () =>
+  assert.deepEqual(highlightLines("/* a\n\nb */\nx\n"), [
+    '<span class="t-comment">/* a</span>',
+    "",
+    '<span class="t-comment">b */</span>',
+    "x",
+    "",
+  ]));
