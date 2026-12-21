@@ -32,6 +32,7 @@
     <label><input type="radio" name="mode" value="none"><span>No-Format</span></label>
   </fieldset>
   <label class="toggle"><input type="checkbox" id="replaceNames" checked> Replace-Names</label>
+  <label class="toggle" title="Colour the SQL"><input type="checkbox" id="highlight" checked> Highlight</label>
   <button form="rules" class="primary">Validate</button>
   <label class="format-only">Keywords
     <select id="keywordCase">
@@ -69,7 +70,7 @@
       <button type="button" id="paste" title="Replace the query with the clipboard">Paste</button>
       <button type="button" id="clear" title="Empty the query and result">Clear</button>
     </div>
-    <textarea id="sql" spellcheck="false" autofocus placeholder="Paste a Snowflake query"></textarea>
+    <div class="editor"><pre class="highlight" aria-hidden="true"></pre><textarea id="sql" spellcheck="false" autofocus placeholder="Paste a Snowflake query"></textarea></div>
   </section>
 
   <section class="names">
@@ -98,7 +99,7 @@
       <label for="result">Result</label><span id="outputStats" class="stats"></span>
       <button type="button" id="copy">Copy</button>
     </div>
-    <textarea id="result" spellcheck="false" readonly></textarea>
+    <div class="editor"><pre class="highlight" aria-hidden="true"></pre><textarea id="result" spellcheck="false" readonly></textarea></div>
     <p id="info" role="status"></p>
     <p id="message" role="status"></p>
   </section>

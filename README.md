@@ -1,6 +1,6 @@
 # sql4mat
 
-A plain web page for Snowflake queries. It formats, minifies, checks syntax,
+A plain web page for Snowflake queries. It formats, minifies, colours, checks syntax,
 replaces names and placeholders with your values, and shows token counts for the
 query before and after. All of it happens in your browser.
 
@@ -33,6 +33,11 @@ Ctrl+Z in the query box to undo either one.
 
 To add a sample, put `NAME.sql` and `NAME.json`, which holds its replacements, in
 `web/samples`, then add the name to `SAMPLES` in `web/common.js`.
+
+## Colours
+
+The query and result are coloured: keywords, functions, types, text, numbers, comments
+and placeholders. Untick Highlight for plain text. The choice is remembered.
 
 ## Replacing names
 

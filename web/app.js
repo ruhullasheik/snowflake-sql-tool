@@ -1,5 +1,5 @@
-import { $, formatJson, formatSql, setupLoadMenu, stats } from "./common.js";
-import { minify, replaceText } from "./sqltext.js";
+import { $, formatJson, formatSql, highlightBox, setupLoadMenu, stats } from "./common.js";
+import { highlightLines, minify, replaceText } from "./sqltext.js";
 import { isReady, isStarted, parse, prepare } from "./syntax.js";
 import { checkNoSemicolon, checkOrderBy, checkSyntax, checkWord } from "./validate.js";
 
@@ -264,6 +264,7 @@ function save() {
     names: $("names").value,
     mode: mode(),
     replaceNames: $("replaceNames").checked,
+    highlight: $("highlight").checked,
     keywordCase: $("keywordCase").value,
     tabWidth: $("tabWidth").value,
     ...sizes,
@@ -289,6 +290,8 @@ async function restore() {
   if (state) {
     for (const id of ["sql", "names", "keywordCase", "tabWidth"]) $(id).value = state[id] ?? "";
     $("replaceNames").checked = state.replaceNames ?? true;
+    $("highlight").checked = state.highlight ?? true;
+    showHighlight();
     for (const name in SPLITTERS) setSize(name, state[name] ?? SPLITTERS[name].initial);
     for (const panel of FOLDABLE) setFolded(panel, state.folded?.includes(panel) ?? false);
     $("word").value = state.word ?? "";
@@ -475,6 +478,13 @@ function setupFullscreen() {
   label();
 }
 
+const highlighters = ["sql", "result"].map((id) => highlightBox($(id), highlightLines));
+const showHighlight = () => highlighters.forEach((setHighlight) => setHighlight($("highlight").checked));
+$("highlight").addEventListener("change", () => {
+  showHighlight();
+  save();
+});
+showHighlight();
 setupTheme();
 setupMessage();
 setupFullscreen();

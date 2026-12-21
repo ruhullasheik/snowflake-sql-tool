@@ -58,6 +58,69 @@ export function formatJson(text) {
     .join("");
 }
 
+/**
+ * Colour the text of a box inside <div class="editor">. The box keeps working as usual,
+ * with its own text made transparent over a coloured copy in the <pre> before it.
+ * toLines gives the HTML of each line. Returns a function that turns the colours on or off.
+ */
+export function highlightBox(box, toLines) {
+  const layer = box.previousElementSibling;
+  const textValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value");
+  const follow = () => {
+    layer.scrollTop = box.scrollTop;
+    layer.scrollLeft = box.scrollLeft;
+  };
+  let shown = [];
+  let on = false;
+  // Each line has its own element, and only the lines that changed are replaced,
+  // so the browser does not lay out a long query again on every key.
+  const paint = () => {
+    if (!on) return; // Plain text costs nothing.
+    const lines = toLines(box.value);
+    let start = 0;
+    while (start < lines.length && start < shown.length && lines[start] === shown[start]) start++;
+    let end = 0; // lines kept at the end
+    while (
+      end < lines.length - start &&
+      end < shown.length - start &&
+      lines[lines.length - 1 - end] === shown[shown.length - 1 - end]
+    ) {
+      end++;
+    }
+    const fresh = lines.slice(start, lines.length - end).map((html) => {
+      const line = document.createElement("div");
+      line.innerHTML = html || "<br>"; // An empty line still takes its height.
+      return line;
+    });
+    const kept = layer.children[shown.length - end] ?? null; // first of the lines kept at the end
+    [...layer.children].slice(start, shown.length - end).forEach((line) => line.remove());
+    const fragment = document.createDocumentFragment();
+    fragment.append(...fresh);
+    layer.insertBefore(fragment, kept);
+    shown = lines;
+    follow();
+  };
+  // Setting the value fires no event, so watch for it too.
+  Object.defineProperty(box, "value", {
+    configurable: true,
+    get: () => textValue.get.call(box),
+    set: (text) => {
+      textValue.set.call(box, text);
+      paint();
+    },
+  });
+  box.addEventListener("input", paint);
+  box.addEventListener("scroll", follow);
+  new ResizeObserver(follow).observe(box);
+  return (enabled) => {
+    on = enabled;
+    shown = [];
+    layer.replaceChildren();
+    paint();
+    box.parentElement.classList.toggle("highlighted", on); // Only now is it safe to hide the box's own text.
+  };
+}
+
 export function stats(text, tokens) {
   const parts = [`${text.length.toLocaleString()} chars`];
   if (tokens !== undefined) parts.unshift(`${tokens.toLocaleString()} tokens`);
