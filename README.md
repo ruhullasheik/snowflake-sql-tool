@@ -1,7 +1,7 @@
 # sql4mat
 
 A plain web page for Snowflake queries. It formats, minifies, colours, checks syntax,
-replaces names and placeholders with your values, and shows token counts for the
+substitutes your values for names and placeholders, and shows token counts for the
 query before and after. All of it happens in your browser.
 
 👋 **Made to help.** sql4mat puts handy SQL tools for developers in one place, free
@@ -33,7 +33,8 @@ Options, at the top right, holds the settings in four tabs:
 - **General**: Highlight SQL syntax, which colours the SQL.
 - **Format**: the letter case of keywords and the indent, which apply in Format mode, and
   Remove semicolon at the end, which is off at first and applies in every mode.
-- **Replace Names**: whether to replace names, and the names to replace, as JSON.
+- **Substitutions**: the configuration, as JSON: each key and the value that replaces
+  it. Turn it on or off with **Substitute**, above the result.
 - **Validation Rules**: which rules Validate checks in the result, and their results.
 
 Changes apply straight away and are remembered. Esc or a click outside closes Options.
@@ -62,9 +63,10 @@ in Options, under General. The choice is remembered.
 Type in Find, above the result, to mark every match, in any letter case. Enter goes to the
 next one and Shift+Enter to the previous one. Ctrl+F in the result goes to Find.
 
-## Replacing names
+## Substitutions
 
-Every key in Options, under Replace Names, is replaced with its value. On a first
+While **Substitute**, above the result, is ticked, every key in Options, under
+Substitutions, is replaced with its value. On a first
 visit the box holds this example, which Use the example puts back:
 
 ```json
@@ -103,8 +105,8 @@ minified, and with the final semicolon removed if that is ticked.
 | Ends with ORDER BY | The outer query finishes with `ORDER BY`. A `LIMIT` may follow |
 | No semicolon at the end | The last thing in the result, apart from comments, is not `;` |
 
-A tick or a cross and the count show next to Validate; click them to see each rule's
-result. When a rule fails, Options opens to show why. Click an error to go to its
+A tick or a cross and the count show in the line under the result; click them to see
+each rule's result. When a rule fails, Options opens to show why. Click an error to go to its
 line in the result. The ticked rules are remembered.
 
 Syntax is checked by [SQLGlot](https://github.com/tobymao/sqlglot), a Python

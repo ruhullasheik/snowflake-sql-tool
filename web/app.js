@@ -9,7 +9,7 @@ const STORAGE_KEY = "sql4mat";
 const MESSAGE_KEY = "sql4mat-message";
 const THEME_KEY = "sql4mat-theme"; // also read in index.html
 
-/** What Replace Names holds on a first visit: a short example to edit. */
+/** What Substitutions holds on a first visit: a short example to edit. */
 const EXAMPLE_NAMES = {
   "STATIC_DB.SCHEMA_DB": "PROD.SALES",
   "{start_date}": "1990-01-01",
@@ -18,7 +18,7 @@ const EXAMPLE_NAMES = {
 
 const mode = () => document.querySelector("input[name=mode]:checked").value;
 
-/** Read the Replace Names box as {text to replace: new text}. */
+/** Read the Substitutions box as {text to replace: new text}. */
 function parseNames() {
   const text = $("names").value.trim();
   if (!text) return {};
@@ -26,21 +26,21 @@ function parseNames() {
   try {
     data = JSON.parse(text);
   } catch (error) {
-    throw new Error(`Replace Names: not valid JSON. ${error.message}`);
+    throw new Error(`Substitutions: not valid JSON. ${error.message}`);
   }
   if (data === null || typeof data !== "object" || Array.isArray(data)) {
-    throw new Error(`Replace Names: must be a JSON object, such as ${$("names").placeholder}`);
+    throw new Error(`Substitutions: must be a JSON object, such as ${$("names").placeholder}`);
   }
   for (const [key, value] of Object.entries(data)) {
     if (typeof value !== "string" && typeof value !== "number") {
-      throw new Error(`Replace Names: the value for "${key}" must be text or a number`);
+      throw new Error(`Substitutions: the value for "${key}" must be text or a number`);
     }
     data[key] = String(value);
   }
   return data;
 }
 
-/** Tidy a paste in the Replace Names box, keeping the caret in place and Ctrl+Z working. */
+/** Tidy a paste in the Substitutions box, keeping the caret in place and Ctrl+Z working. */
 function formatPastedNames() {
   const box = $("names");
   const text = formatJson(box.value);
@@ -82,7 +82,7 @@ function setVerdict(text, result) {
     if (result) el.dataset.result = result; // style.css adds a tick or a cross.
     else delete el.dataset.result;
   }
-  $("verdict").hidden = !text;
+  $("verdict-button").hidden = !text;
 }
 
 /** Results describe one result, so they go as soon as it or the rules change. */
@@ -174,7 +174,7 @@ async function run() {
     const names = $("replaceNames").checked ? parseNames() : {};
     const replaced = replaceText(sql, names);
     result = mode() === "minify" ? minify(replaced.sql) : replaced.sql;
-    if (sql && Object.keys(names).length) info = `Replaced: ${replaced.count}`;
+    if (sql && Object.keys(names).length) info = `Substituted: ${replaced.count}`;
     if (mode() === "format") {
       try {
         result = formatSql(result, $("keywordCase").value, Number($("tabWidth").value));
@@ -272,7 +272,7 @@ function openOptions(tab) {
 function setupOptions() {
   const dialog = $("options");
   $("open-options").addEventListener("click", () => openOptions());
-  $("verdict").addEventListener("click", () => openOptions("rules"));
+  $("verdict-button").addEventListener("click", () => openOptions("rules"));
   $("close-options").addEventListener("click", () => dialog.close());
   // A click on the backdrop lands on the dialog itself. A drag that only ends there does not count.
   let downOnBackdrop = false;

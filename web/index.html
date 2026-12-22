@@ -31,7 +31,7 @@
     <label><input type="radio" name="mode" value="minify"><span>Minify</span></label>
     <label><input type="radio" name="mode" value="none"><span>No-Format</span></label>
   </fieldset>
-  <button type="button" id="open-options" title="General, Format, Replace Names and Validation Rules">Options</button>
+  <button type="button" id="open-options" title="General, Format, Substitutions and Validation Rules">Options</button>
   <div class="icons">
     <button type="button" id="message-button" popovertarget="about">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5h18v13H3zM3.5 6.5l8.5 6.5 8.5-6.5"/></svg>
@@ -67,17 +67,17 @@
   <section class="output">
     <div class="bar">
       <label for="result">Result</label><span id="outputStats" class="stats"></span>
-      <input type="search" id="find" placeholder="Find" aria-label="Find in the result" title="Enter: next. Shift+Enter: previous." autocomplete="off" spellcheck="false">
+      <label class="control bar-toggle" title="Swap in the values set in Options, under Substitutions"><input type="checkbox" id="replaceNames" checked> Substitute</label>
+      <input type="search" id="find" class="control" placeholder="Find" aria-label="Find in the result" title="Enter: next. Shift+Enter: previous." autocomplete="off" spellcheck="false">
       <span id="findCount" class="find-count" role="status"></span>
-      <button type="button" id="copy">Copy</button>
-      <button type="button" id="verdict" class="verdict" title="Show the results" hidden></button>
-      <button type="button" id="validate" class="validate" title="Check the result against the Validation Rules">
+      <button type="button" id="copy" class="control">Copy</button>
+      <button type="button" id="validate" class="control validate" title="Check the result against the Validation Rules">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.4-7.5 9.5-4.3-1.1-7.5-4.9-7.5-9.5V6z"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8"/></svg>
         <span>Validate</span>
       </button>
     </div>
     <div class="editor"><pre class="marks" aria-hidden="true"></pre><pre class="highlight" aria-hidden="true"></pre><textarea id="result" spellcheck="false" readonly></textarea></div>
-    <p id="info" role="status"></p>
+    <div class="status"><span id="info" role="status"></span><button type="button" id="verdict-button" class="verdict" title="Show each rule's result" hidden>Validation: <span id="verdict"></span></button></div>
     <p id="message" role="status"></p>
   </section>
 
@@ -91,7 +91,7 @@
     <div class="tabs" role="tablist" aria-label="Options">
       <button type="button" role="tab" id="tab-general" aria-controls="pane-general" aria-selected="true">General</button>
       <button type="button" role="tab" id="tab-format" aria-controls="pane-format" aria-selected="false" tabindex="-1">Format</button>
-      <button type="button" role="tab" id="tab-names" aria-controls="pane-names" aria-selected="false" tabindex="-1">Replace Names</button>
+      <button type="button" role="tab" id="tab-names" aria-controls="pane-names" aria-selected="false" tabindex="-1">Substitutions</button>
       <button type="button" role="tab" id="tab-rules" aria-controls="pane-rules" aria-selected="false" tabindex="-1">Validation Rules</button>
     </div>
     <button type="button" id="close-options" class="close" aria-label="Close" title="Close (Esc)">&times;</button>
@@ -119,9 +119,9 @@
   </div>
 
   <div class="pane" id="pane-names" role="tabpanel" aria-labelledby="tab-names" hidden>
-    <label class="row check"><input type="checkbox" id="replaceNames" checked> Replace names</label>
-    <textarea id="names" aria-label="Replace Names (JSON)" spellcheck="false" placeholder='{"STATIC_DB.SCHEMA_DB": "PROD.SALES"}'></textarea>
-    <p class="hint">Each key is replaced with its value. <button type="button" id="reset-names" class="link">Use the example</button></p>
+    <label for="names" class="row">Configuration <span class="hint">(JSON)</span></label>
+    <textarea id="names" spellcheck="false" placeholder='{"STATIC_DB.SCHEMA_DB": "PROD.SALES"}'></textarea>
+    <p class="hint">Each key is replaced with its value while <b>Substitute</b>, above the result, is ticked. <button type="button" id="reset-names" class="link">Use the example</button></p>
   </div>
 
   <form class="pane rules" id="pane-rules" role="tabpanel" aria-labelledby="tab-rules" hidden>
