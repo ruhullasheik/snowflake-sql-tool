@@ -1,6 +1,7 @@
 import { $, formatJson, formatSql, highlightBox, setupLoadMenu, stats } from "./common.js";
-import { highlightLines, minify, plainLines, replaceText } from "./sqltext.js";
+import { highlightLines, minify, plainLines, removeFinalSemicolon, replaceText } from "./sqltext.js";
 import { setupSearch } from "./search.js";
+import { setupTour } from "./tour.js";
 import { isReady, isStarted, parse, prepare } from "./syntax.js";
 import { checkNoSemicolon, checkOrderBy, checkSyntax, checkWord } from "./validate.js";
 
@@ -8,11 +9,16 @@ const STORAGE_KEY = "sql4mat";
 const MESSAGE_KEY = "sql4mat-message";
 const THEME_KEY = "sql4mat-theme"; // also read in index.html
 
-const FOLDABLE = ["names", "rules"]; // panels that can be folded, by class name
+/** What Replace Names holds on a first visit: a short example to edit. */
+const EXAMPLE_NAMES = {
+  "STATIC_DB.SCHEMA_DB": "PROD.SALES",
+  "{start_date}": "1990-01-01",
+  "{{ regions }}": "'EU', 'US'",
+};
 
 const mode = () => document.querySelector("input[name=mode]:checked").value;
 
-/** Read the Replace-Names box as {text to replace: new text}. */
+/** Read the Replace Names box as {text to replace: new text}. */
 function parseNames() {
   const text = $("names").value.trim();
   if (!text) return {};
@@ -20,21 +26,21 @@ function parseNames() {
   try {
     data = JSON.parse(text);
   } catch (error) {
-    throw new Error(`Replace-Names: not valid JSON. ${error.message}`);
+    throw new Error(`Replace Names: not valid JSON. ${error.message}`);
   }
   if (data === null || typeof data !== "object" || Array.isArray(data)) {
-    throw new Error(`Replace-Names: must be a JSON object, such as ${$("names").placeholder}`);
+    throw new Error(`Replace Names: must be a JSON object, such as ${$("names").placeholder}`);
   }
   for (const [key, value] of Object.entries(data)) {
     if (typeof value !== "string" && typeof value !== "number") {
-      throw new Error(`Replace-Names: the value for "${key}" must be text or a number`);
+      throw new Error(`Replace Names: the value for "${key}" must be text or a number`);
     }
     data[key] = String(value);
   }
   return data;
 }
 
-/** Tidy a paste in the Replace-Names box, keeping the caret in place and Ctrl+Z working. */
+/** Tidy a paste in the Replace Names box, keeping the caret in place and Ctrl+Z working. */
 function formatPastedNames() {
   const box = $("names");
   const text = formatJson(box.value);
@@ -47,9 +53,9 @@ function formatPastedNames() {
   box.setSelectionRange(caret, caret);
 }
 
-/** Select a line of the query and scroll to it. */
+/** Select a line of the result and scroll to it. */
 function goToLine(line) {
-  const box = $("sql");
+  const box = $("result");
   const lines = box.value.split("\n");
   const start = lines.slice(0, line - 1).reduce((total, text) => total + text.length + 1, 0);
   // Refocusing with a plain caret makes the browser scroll to it.
@@ -69,12 +75,22 @@ const CHECKS = {
 const RULES = Object.keys(CHECKS);
 let latestCheck = 0;
 
-/** Results describe one query, so they go as soon as it or the rules change. */
+/** Show the overall result next to Validate and under the rules. */
+function setVerdict(text, result) {
+  for (const el of [$("verdict"), $("rules-verdict")]) {
+    el.textContent = text;
+    if (result) el.dataset.result = result; // style.css adds a tick or a cross.
+    else delete el.dataset.result;
+  }
+  $("verdict").hidden = !text;
+}
+
+/** Results describe one result, so they go as soon as it or the rules change. */
 function clearResults() {
   latestCheck++;
-  $("verdict").textContent = "";
-  delete $("verdict").dataset.result;
-  document.querySelectorAll("#rules li div").forEach((el) => el.replaceChildren());
+  $("validate").removeAttribute("aria-busy");
+  setVerdict("");
+  document.querySelectorAll("#rule-list li div").forEach((el) => el.replaceChildren());
 }
 
 const resultBox = (rule) => $(`rule-${rule}`).closest("li").querySelector("div");
@@ -90,7 +106,10 @@ function showResult(rule, { errors, unchecked }) {
     if (error.line === null) return line("p", "failed", `\u2717 ${error.message}`);
     const button = line("button", "failed", `\u2717 Line ${error.line}: ${error.message}`);
     button.type = "button";
-    button.addEventListener("click", () => goToLine(error.line));
+    button.addEventListener("click", () => {
+      $("options").close();
+      goToLine(error.line);
+    });
     return button;
   });
   if (unchecked.length) items.push(line("p", "", `Cannot check: ${unchecked.join(", ")}`));
@@ -110,31 +129,31 @@ async function checkRule(rule, sql, isStale) {
   return !result.errors.length && !result.unchecked.length;
 }
 
+/** Check the result, which is what will be run: names replaced, formatted and so on. */
 async function validate() {
+  clearTimeout(timer);
+  run(); // Bring the result up to date with any typing still waiting.
   clearResults();
   const thisCheck = latestCheck;
   const isStale = () => thisCheck !== latestCheck;
   const rules = RULES.filter((rule) => $(`rule-${rule}`).checked);
-  let sql = $("sql").value;
-  if (!sql.trim()) return void ($("verdict").textContent = "No query to validate");
-  if (!rules.length) return void ($("verdict").textContent = "All rules are off");
-  try {
-    if ($("replaceNames").checked) sql = replaceText(sql, parseNames()).sql;
-  } catch (error) {
-    $("verdict").textContent = error.message;
-    return;
-  }
-  $("verdict").textContent = "Checking\u2026";
+  const sql = $("result").value;
+  if ($("message").textContent && !sql.trim()) return setVerdict("Fix the error first", "failed");
+  if (!sql.trim()) return setVerdict("No result to validate");
+  if (!rules.length) return setVerdict("All rules are off");
+  setVerdict("Checking\u2026");
   if (rules.includes("syntax")) {
     resultBox("syntax").textContent = isReady() ? "Checking\u2026" : "Getting the syntax checker ready\u2026";
   }
-  const passed = await Promise.all(rules.map((rule) => checkRule(rule, sql, isStale)));
+  $("validate").setAttribute("aria-busy", "true");
+  const passed = await Promise.all(rules.map((rule) => checkRule(rule, sql, isStale))).finally(() => {
+    if (!isStale()) $("validate").removeAttribute("aria-busy");
+  });
   const allPassed = passed.every(Boolean);
-  if (!isStale() && !allPassed) setFolded("rules", false); // Show what failed.
   save();
   if (isStale()) return;
-  $("verdict").textContent = `${passed.filter(Boolean).length} of ${rules.length} passed`;
-  $("verdict").dataset.result = allPassed ? "passed" : "failed"; // style.css adds a tick or a cross.
+  setVerdict(`${passed.filter(Boolean).length} of ${rules.length} passed`, allPassed ? "passed" : "failed");
+  if (!allPassed) openOptions("rules"); // Show what failed.
 }
 
 // The word list is 2 MB, so the page does not wait for it.
@@ -149,7 +168,6 @@ async function run() {
   let info = "";
   let result = "";
 
-  document.querySelectorAll(".format-only").forEach((el) => (el.hidden = mode() !== "format"));
   save();
 
   try {
@@ -164,10 +182,12 @@ async function run() {
         messages.push(`Could not format, so the layout is unchanged. ${error.message.split("\n")[0]}`);
       }
     }
+    if ($("noSemicolon").checked) result = removeFinalSemicolon(result);
   } catch (error) {
     messages.push(error.message);
   }
 
+  if (result !== $("result").value) clearResults();
   $("result").value = result;
   refreshSearch();
   $("message").textContent = messages.join(" | ");
@@ -184,7 +204,7 @@ async function run() {
   $("inputStats").title = $("outputStats").title = title;
 }
 
-/** The draggable lines. Each sets a size, as a percentage of the page, that style.css uses. */
+/** The draggable line. It sets a size, as a percentage of the page, that style.css uses. */
 const SPLITTERS = {
   // Width of the left side.
   split: {
@@ -192,16 +212,6 @@ const SPLITTERS = {
     initial: 50,
     keys: { ArrowLeft: -2, ArrowRight: 2 },
     sizeAt: ({ clientX }, { left, width }) => ((clientX - left) / width) * 100,
-  },
-  // Height of the lower panels. A folded one is a title outside this height.
-  lower: {
-    id: "lower-splitter",
-    initial: 33,
-    keys: { ArrowUp: 2, ArrowDown: -2 },
-    sizeAt: ({ clientY }, { bottom, height }) => {
-      const title = document.querySelector("main > .folded")?.offsetHeight ?? 0;
-      return ((bottom - title - clientY) / height) * 100;
-    },
   },
 };
 const sizes = {};
@@ -243,21 +253,45 @@ function setupSplitter(name) {
   });
 }
 
-/** Fold a panel down to its title, or open it again. */
-function setFolded(panel, folded) {
-  const section = document.querySelector(`.${panel}`);
-  section.classList.toggle("folded", folded);
-  section.querySelector(".fold").setAttribute("aria-expanded", !folded);
-}
-const isFolded = (panel) => document.querySelector(`.${panel}`).classList.contains("folded");
+const TABS = ["general", "format", "names", "rules"];
 
-function setupFolding() {
-  for (const panel of FOLDABLE) {
-    document.querySelector(`.${panel} .fold`).addEventListener("click", () => {
-      setFolded(panel, !isFolded(panel));
-      save();
-    });
+function showTab(tab) {
+  for (const name of TABS) {
+    const selected = name === tab;
+    $(`tab-${name}`).setAttribute("aria-selected", selected);
+    $(`tab-${name}`).tabIndex = selected ? 0 : -1;
+    $(`pane-${name}`).hidden = !selected;
   }
+}
+
+function openOptions(tab) {
+  if (tab) showTab(tab);
+  if (!$("options").open) $("options").showModal();
+}
+
+function setupOptions() {
+  const dialog = $("options");
+  $("open-options").addEventListener("click", () => openOptions());
+  $("verdict").addEventListener("click", () => openOptions("rules"));
+  $("close-options").addEventListener("click", () => dialog.close());
+  // A click on the backdrop lands on the dialog itself. A drag that only ends there does not count.
+  let downOnBackdrop = false;
+  dialog.addEventListener("pointerdown", (event) => (downOnBackdrop = event.target === dialog));
+  dialog.addEventListener("click", (event) => downOnBackdrop && event.target === dialog && dialog.close());
+  for (const tab of TABS) $(`tab-${tab}`).addEventListener("click", () => showTab(tab));
+  dialog.querySelector("[role=tablist]").addEventListener("keydown", (event) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (!step) return;
+    const current = TABS.findIndex((tab) => $(`tab-${tab}`).getAttribute("aria-selected") === "true");
+    const next = TABS[(current + step + TABS.length) % TABS.length];
+    showTab(next);
+    $(`tab-${next}`).focus();
+  });
+  $("reset-names").addEventListener("click", () => {
+    $("names").focus();
+    replaceAll($("names"), JSON.stringify(EXAMPLE_NAMES, null, 2));
+    $("names").dispatchEvent(new Event("change"));
+  });
 }
 
 function save() {
@@ -267,10 +301,10 @@ function save() {
     mode: mode(),
     replaceNames: $("replaceNames").checked,
     highlight: $("highlight").checked,
+    noSemicolon: $("noSemicolon").checked,
     keywordCase: $("keywordCase").value,
     tabWidth: $("tabWidth").value,
     ...sizes,
-    folded: FOLDABLE.filter(isFolded),
     word: $("word").value,
     rules: RULES.filter((rule) => $(`rule-${rule}`).checked),
     usesSyntaxCheck: isStarted(),
@@ -293,9 +327,9 @@ async function restore() {
     for (const id of ["sql", "names", "keywordCase", "tabWidth"]) $(id).value = state[id] ?? "";
     $("replaceNames").checked = state.replaceNames ?? true;
     $("highlight").checked = state.highlight ?? true;
+    $("noSemicolon").checked = state.noSemicolon ?? false;
     showHighlight();
     for (const name in SPLITTERS) setSize(name, state[name] ?? SPLITTERS[name].initial);
-    for (const panel of FOLDABLE) setFolded(panel, state.folded?.includes(panel) ?? false);
     $("word").value = state.word ?? "";
     if (state.rules) for (const rule of RULES) $(`rule-${rule}`).checked = state.rules.includes(rule);
     $("word").disabled = !$("rule-word").checked;
@@ -304,9 +338,10 @@ async function restore() {
   }
   if (!$("names").value.trim()) {
     // main.py offers the project's optional names.json; a website has none.
-    if (!["127.0.0.1", "localhost"].includes(location.hostname)) return;
-    const response = await fetch("names.json");
-    if (response.ok) $("names").value = (await response.text()).trim();
+    const isLocal = ["127.0.0.1", "localhost"].includes(location.hostname);
+    const response = isLocal ? await fetch("names.json").catch(() => null) : null;
+    if (response?.ok) $("names").value = (await response.text()).trim();
+    else if (!state) $("names").value = JSON.stringify(EXAMPLE_NAMES); // a first visit
   }
   $("names").value = formatJson($("names").value);
 }
@@ -351,17 +386,19 @@ $("names").addEventListener("change", () => {
   save();
 });
 document.querySelector("header").addEventListener("change", run);
+for (const id of ["keywordCase", "tabWidth", "noSemicolon", "replaceNames"]) $(id).addEventListener("change", run);
 $("replaceNames").addEventListener("change", clearResults);
 
-$("rules").addEventListener("input", () => {
+$("pane-rules").addEventListener("input", () => {
   $("word").disabled = !$("rule-word").checked;
   clearResults();
   save();
 });
-$("rules").addEventListener("submit", (event) => {
-  event.preventDefault();
+$("pane-rules").addEventListener("submit", (event) => {
+  event.preventDefault(); // Enter in the word box
   validate();
 });
+$("validate").addEventListener("click", validate);
 
 /** Replace all the text in a box in a way that Ctrl+Z can undo. */
 function replaceAll(box, text) {
@@ -493,5 +530,6 @@ setupTheme();
 setupMessage();
 setupFullscreen();
 for (const name in SPLITTERS) setupSplitter(name);
-setupFolding();
+setupOptions();
+setupTour($("help-button"));
 restore().finally(run);

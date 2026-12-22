@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { highlightLines, lex, markLines, minify, plainLines, replaceText } from "../web/sqltext.js";
+import { highlightLines, lex, markLines, minify, plainLines, removeFinalSemicolon, replaceText } from "../web/sqltext.js";
 
 const REPLACEMENTS = [
   ["from DB.SC.T, DB.SC.U", { "DB.SC": "PROD.S" }, "from PROD.S.T, PROD.S.U", 2],
@@ -83,4 +83,23 @@ const MARKED = [
 for (const [text, query, lines, count] of MARKED) {
   test(`mark ${JSON.stringify(query)} in: ${JSON.stringify(text)}`, () =>
     assert.deepEqual(markLines(text, query), { lines, count }));
+}
+
+for (const [sql, expected] of [
+  ["select 1;", "select 1"],
+  ["select 1", "select 1"],
+  ["select 1 ;\n", "select 1\n"],
+  ["select 1\n;", "select 1"],
+  ["select 1;;", "select 1"],
+  ["select 1; -- done\n", "select 1 -- done\n"],
+  ["select 1; /* end */", "select 1 /* end */"],
+  ["select ';';", "select ';'"],
+  ["select 1; select 2;", "select 1; select 2"],
+  ["select 1 -- not; this", "select 1 -- not; this"],
+  [";", ""],
+  ["", ""],
+]) {
+  test(`removeFinalSemicolon: ${JSON.stringify(sql)}`, () => {
+    assert.equal(removeFinalSemicolon(sql), expected);
+  });
 }

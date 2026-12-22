@@ -185,3 +185,17 @@ export function minify(sql) {
   }
   return out.join("");
 }
+
+/** Remove the semicolons that end the SQL, with the space before them. Comments after them stay. */
+export function removeFinalSemicolon(sql) {
+  const tokens = [...lex(sql)];
+  let end = tokens.length;
+  while (end > 0 && (tokens[end - 1].kind === "space" || tokens[end - 1].kind === "comment")) end--;
+  let start = end;
+  while (start > 0 && (tokens[start - 1].text === ";" || tokens[start - 1].kind === "space")) start--;
+  while (start < end && tokens[start].kind === "space") start++; // keep the space after the code
+  if (!tokens.slice(start, end).some(({ text }) => text === ";")) return sql;
+  const before = tokens.slice(0, start).map(({ text }) => text).join("").replace(/\s+$/, "");
+  const after = tokens.slice(end).map(({ text }) => text).join("");
+  return before + after;
+}

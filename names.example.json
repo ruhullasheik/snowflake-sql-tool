@@ -1,4 +1,5 @@
 {
   "STATIC_DB.SCHEMA_DB": "PROD.SALES",
-  "{start_date}": "1990-01-01"
+  "{start_date}": "1990-01-01",
+  "{{ regions }}": "'EU', 'US'"
 }
