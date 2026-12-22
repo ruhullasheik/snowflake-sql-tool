@@ -60,38 +60,30 @@ header > button, .modes span, .icons > * {
 header > button:hover, .modes span:hover, .icons > :hover { border-color: var(--accent); }
 header > #open-options { margin-left: auto; }
 #open-options + .icons { margin-left: 0; }
-/* Validate: the main action of the result. */
-.bar > .validate {
+/* Substitute, Find, Copy and Validate share one look. */
+.bar > .control {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 28px;
-  margin-left: 2px;
-  padding: 0 14px 0 10px;
-  border: 1px solid color-mix(in srgb, var(--accent) 80%, #000);
-  border-radius: 999px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 82%, #fff), var(--accent));
-  color: var(--bg);
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.18), inset 0 1px 0 rgb(255 255 255 / 0.25);
-  transition: transform 0.12s, box-shadow 0.12s, filter 0.12s;
+  height: 26px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
 }
-.bar > .validate:hover {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 82%, #fff), var(--accent));
-  color: var(--bg);
-  filter: brightness(1.07);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 10px color-mix(in srgb, var(--accent) 35%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.25);
-}
-.bar > .validate:active { transform: translateY(0); box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.25); }
-.validate svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bar > .control:hover { border-color: var(--accent); background: var(--bg); color: var(--accent); }
+.bar > input.control:hover { color: var(--text); }
+.validate svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* While checking, the shield turns into a spinner. */
 .validate[aria-busy="true"] svg { display: none; }
 .validate[aria-busy="true"]::before {
   content: "";
-  width: 11px;
-  height: 11px;
+  width: 10px;
+  height: 10px;
   margin: 0 2px;
   border: 2px solid currentColor;
   border-right-color: transparent;
@@ -99,8 +91,7 @@ header > #open-options { margin-left: auto; }
   animation: spin 0.7s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .bar > .validate, .validate[aria-busy="true"]::before { transition: none; animation-duration: 2s; } }
-.bar > .verdict { max-width: 30ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+@media (prefers-reduced-motion: reduce) { .validate[aria-busy="true"]::before { animation-duration: 2s; } }
 
 .icons { display: flex; gap: 6px; margin-left: auto; }
 .icons > :not([hidden]) { position: relative; display: grid; place-items: center; width: 32px; padding: 0; color: var(--text); }
@@ -234,7 +225,9 @@ textarea, .highlight, .marks {
 .marks { color: transparent; }
 .marks mark { border-radius: 2px; background: color-mix(in srgb, var(--result) 35%, transparent); color: transparent; }
 .marks mark.current { background: color-mix(in srgb, var(--result) 75%, transparent); box-shadow: 0 0 0 1px var(--result); }
-#find { width: 150px; height: 26px; padding: 0 8px; font-size: 13px; }
+.bar-toggle { cursor: pointer; user-select: none; }
+.bar-toggle input { margin: 0; }
+#find { width: 150px; font-weight: 400; }
 .find-count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .highlight > div { position: relative; counter-increment: line; }
 .highlight > div::before { content: counter(line); position: absolute; right: calc(100% + 20px); color: var(--muted); }
@@ -280,8 +273,14 @@ button { cursor: pointer; }
 button:hover { border-color: var(--accent); }
 
 #message { margin: 0; padding: 8px 16px; border-top: 1px solid var(--line); color: var(--error); overflow-wrap: anywhere; }
-#info { margin: 0; padding: 8px 16px; border-top: 1px solid var(--line); color: var(--muted); overflow-wrap: anywhere; }
-#message:empty, #info:empty { display: none; }
+/* The line under the result: what was substituted, and how Validate went. */
+.status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; padding: 8px 16px; border-top: 1px solid var(--line); color: var(--muted); overflow-wrap: anywhere; }
+.status:has(#info:empty):has(#verdict-button[hidden]) { display: none; }
+#info:empty { display: none; }
+.verdict { padding: 0; border: 0; background: none; color: var(--muted); font: inherit; text-align: left; }
+.verdict #verdict { color: var(--text); }
+.verdict:hover, .verdict:hover #verdict { color: var(--accent); text-decoration: underline; }
+#message:empty { display: none; }
 
 [data-result]::before { margin-right: 5px; font-size: 15px; font-weight: 700; line-height: 1; }
 [data-result="passed"]::before { content: "\2713"; color: var(--passed); }

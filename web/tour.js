@@ -4,9 +4,10 @@ const STEPS = [
   { target: ".input", title: "Query", text: "Put your SQL here. Type it, Paste it or Load a file." },
   { target: ".modes", title: "Pick a style", text: "Format makes it neat. Minify makes it short. No-Format leaves it." },
   { target: ".output", title: "Result", text: "The new SQL shows here. Click Copy to take it." },
+  { target: ".bar-toggle", title: "Substitute", text: "Tick to swap in your values. Untick to leave the SQL as it is. Set them in Options." },
   { target: "#find", title: "Find", text: "Type a word to see where it is." },
   { target: "#validate", title: "Validate", text: "Checks the result. \u2713 is good. \u2717 means fix something." },
-  { target: "#open-options", title: "Options", text: "Change how it looks, swap names, and pick the checks." },
+  { target: "#open-options", title: "Options", text: "Change how it looks, set your substitutions, and pick the checks." },
   { target: "#help-button", title: "That's it!", text: "Click ? to see this again. Nothing leaves your computer." },
 ];
 
