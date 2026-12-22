@@ -126,7 +126,18 @@ header > #open-options { margin-left: auto; }
 #about p { margin: 4px 0 0; color: var(--muted); }
 #about a { color: var(--accent); }
 
-h1 { display: flex; align-items: center; gap: 9px; margin: 0 8px 0 0; font: 650 17px/1 var(--mono); letter-spacing: -0.02em; }
+h1 { display: flex; align-items: center; gap: 9px; margin: 0 8px 0 0; font: 700 17px/1 "JetBrains Mono", var(--mono); letter-spacing: -0.02em; }
+
+/* The name, in the editor's colours. */
+@font-face {
+  font-family: "JetBrains Mono";
+  font-weight: 700;
+  font-display: swap;
+  src: url("vendor/jetbrains-mono-wordmark.woff2") format("woff2"); /* only the letters of "> sql4mat" */
+}
+.wordmark { white-space: nowrap; }
+.w-sql { color: var(--t-keyword); }
+.w-4 { color: var(--t-number); }
 
 .modes { display: flex; margin: 0; padding: 0; border: 0; }
 .modes input { position: absolute; opacity: 0; }
