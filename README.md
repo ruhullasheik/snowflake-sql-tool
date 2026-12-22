@@ -21,6 +21,23 @@ uv run main.py
 
 Open http://127.0.0.1:8000. Use `--port` to change the port.
 
+## Help
+
+The **?** at the top right starts a short tour of the page. Use Next and Back, or the
+arrow keys. Esc or Skip ends it.
+
+## Options
+
+Options, at the top right, holds the settings in four tabs:
+
+- **General**: Highlight SQL syntax, which colours the SQL.
+- **Format**: the letter case of keywords and the indent, which apply in Format mode, and
+  Remove semicolon at the end, which is off at first and applies in every mode.
+- **Replace Names**: whether to replace names, and the names to replace, as JSON.
+- **Validation Rules**: which rules Validate checks in the result, and their results.
+
+Changes apply straight away and are remembered. Esc or a click outside closes Options.
+
 ## Loading a query
 
 Load opens a local `.sql` file or one of the samples: simple, medium or huge.
@@ -37,8 +54,8 @@ To add a sample, put `NAME.sql` and `NAME.json`, which holds its replacements, i
 ## Colours
 
 The query and result are coloured: keywords, functions, types, text, numbers, comments
-and placeholders, and each line is numbered. Untick Highlight for plain text. The choice
-is remembered.
+and placeholders, and each line is numbered. For plain text, untick Highlight SQL syntax
+in Options, under General. The choice is remembered.
 
 ## Finding in the result
 
@@ -47,7 +64,8 @@ next one and Shift+Enter to the previous one. Ctrl+F in the result goes to Find.
 
 ## Replacing names
 
-Every key in the Replace-Names box is replaced with its value:
+Every key in Options, under Replace Names, is replaced with its value. On a first
+visit the box holds this example, which Use the example puts back:
 
 ```json
 {
@@ -74,17 +92,20 @@ box by default (that file is ignored by Git).
 
 ## Validating
 
-Validate checks the query, after names are replaced, against the rules that are
-ticked:
+Validate, above the result, checks the result against the rules ticked in Options,
+under Validation Rules. That is the SQL you will run: names replaced, formatted or
+minified, and with the final semicolon removed if that is ticked.
 
 | Rule | Passes when |
 | --- | --- |
-| No syntax errors | The query can be parsed |
-| Has the word | The word or phrase is anywhere in the query, in any letter case |
+| No syntax errors | The result can be parsed |
+| Has the word | The word or phrase is anywhere in the result, in any letter case |
 | Ends with ORDER BY | The outer query finishes with `ORDER BY`. A `LIMIT` may follow |
-| No semicolon at the end | The last thing in the query, apart from comments, is not `;` |
+| No semicolon at the end | The last thing in the result, apart from comments, is not `;` |
 
-Click an error to go to its line. The ticked rules are remembered.
+A tick or a cross and the count show next to Validate; click them to see each rule's
+result. When a rule fails, Options opens to show why. Click an error to go to its
+line in the result. The ticked rules are remembered.
 
 Syntax is checked by [SQLGlot](https://github.com/tobymao/sqlglot), a Python
 library that runs inside your browser through [Pyodide](https://pyodide.org). The
